@@ -1,0 +1,6 @@
+# 调试/截图等临时产物不入库
+_*.html
+_*.png
+_验收截图/
+Thumbs.db
+.DS_Store

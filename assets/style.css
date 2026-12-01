@@ -1,0 +1,173 @@
+/* ============================================================
+   旅人笔记 · 样式
+   素净、低饱和、无动画。全站只有一张铺满视口的地图画布。
+   ============================================================ */
+
+:root {
+  --paper: #f7f7f5;          /* 页面底色，与淡化的底图同色系 */
+  --ink: #33352f;            /* 文字主色 */
+  --ink-soft: #6f7268;       /* 次要文字 */
+  --line: rgba(0, 0, 0, 0.07);
+  --bar-h: 52px;
+
+  /* 底图淡化：0.3 ~ 0.5 之间，改这里即可整体调节 */
+  --tile-opacity: 0.5;
+  /* 低饱和处理：压掉高德底图的绿色/黄色，但保留边界与地名的清晰度 */
+  --tile-filter: saturate(0.45) contrast(1.02);
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  height: 100%;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  background: var(--paper);
+  color: var(--ink);
+  font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB",
+               "Microsoft YaHei", "Noto Sans SC", "Source Han Sans SC", sans-serif;
+  -webkit-font-smoothing: antialiased;
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+
+/* ---------- 顶部标题（全站唯一的内容） ---------- */
+.site-header {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 1100;
+  height: calc(var(--bar-h) + env(safe-area-inset-top, 0px));
+  padding: env(safe-area-inset-top, 0px) 20px 0;
+  display: flex;
+  align-items: center;
+  background: rgba(247, 247, 245, 0.72);
+  -webkit-backdrop-filter: saturate(0.9) blur(3px);
+  backdrop-filter: saturate(0.9) blur(3px);
+  border-bottom: 1px solid var(--line);
+  pointer-events: none;         /* 不遮挡地图拖动 */
+}
+
+.site-title {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 500;
+  letter-spacing: 0.16em;
+  color: var(--ink);
+  line-height: 1;
+}
+
+/* ---------- 地图画布 ---------- */
+#map {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  background: var(--paper);
+  z-index: 0;
+  outline: none;
+}
+
+/* 底图淡化 + 低饱和（对所有瓦片图层生效） */
+.leaflet-tile-pane {
+  opacity: var(--tile-opacity);
+  filter: var(--tile-filter);
+}
+
+/* 瓦片加载中的浅色底，避免闪烁 */
+.leaflet-container {
+  background: var(--paper);
+  font-family: inherit;
+}
+
+/* ---------- 省名文字（仅占位底图时出现） ---------- */
+.province-label span {
+  position: absolute;
+  left: 0;
+  top: 0;
+  transform: translate(-50%, -50%);
+  white-space: nowrap;
+  font-size: clamp(10px, 1.15vw, 12px);
+  line-height: 1;
+  letter-spacing: 0.04em;
+  color: #74786b;
+  text-shadow: 0 0 3px rgba(247, 247, 245, 0.95), 0 0 6px rgba(247, 247, 245, 0.8);
+  pointer-events: none;
+  user-select: none;
+}
+
+/* 放大到城市名出现后，省名隐去 */
+.province-labels-off .province-label {
+  display: none;
+}
+
+/* ---------- 控件：只保留缩放，放右下角，避开标题栏 ---------- */
+.leaflet-control-zoom {
+  border: 1px solid var(--line) !important;
+  box-shadow: none !important;
+  border-radius: 4px !important;
+  overflow: hidden;
+  margin-right: 12px !important;
+  margin-bottom: 12px !important;
+}
+
+.leaflet-control-zoom a {
+  width: 30px !important;
+  height: 30px !important;
+  line-height: 30px !important;
+  font-size: 16px !important;
+  color: var(--ink-soft) !important;
+  background: rgba(255, 255, 255, 0.9) !important;
+  border-bottom-color: var(--line) !important;
+}
+
+.leaflet-control-zoom a:hover {
+  background: #fff !important;
+  color: var(--ink) !important;
+}
+
+/* ---------- 版权信息：小、淡、不抢眼 ---------- */
+.leaflet-control-attribution {
+  background: rgba(247, 247, 245, 0.78) !important;
+  color: var(--ink-soft) !important;
+  font-size: 10px !important;
+  line-height: 1.5 !important;
+  padding: 2px 6px !important;
+  box-shadow: none !important;
+  border-top-left-radius: 3px;
+}
+
+.leaflet-control-attribution a {
+  color: var(--ink-soft) !important;
+  text-decoration: none;
+}
+
+/* ---------- 兜底提示 ---------- */
+.fallback-note {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0;
+  color: var(--ink-soft);
+  font-size: 14px;
+  z-index: 1200;
+}
+
+/* ---------- 手机：标题栏略矮、控件贴边 ---------- */
+@media (max-width: 640px) {
+  :root { --bar-h: 46px; }
+
+  .site-header { padding-left: 16px; padding-right: 16px; }
+  .site-title { font-size: 14px; letter-spacing: 0.14em; }
+
+  .leaflet-control-zoom { margin-right: 8px !important; margin-bottom: 8px !important; }
+  .leaflet-control-zoom a { width: 34px !important; height: 34px !important; line-height: 34px !important; }
+
+  .leaflet-control-attribution { font-size: 9px !important; }
+}
