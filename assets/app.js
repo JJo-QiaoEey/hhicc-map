@@ -19,7 +19,8 @@
     panelView: null,
     browseQuery: "",
     browseTag: "",
-    pickedTags: []
+    pickedTags: [],
+    publishMode: "self"
   };
 
   var DRAFT_KEY = "tn.draft";
@@ -124,6 +125,7 @@
         mapApi.setPlaces(state.places);
         updateEmptyBadge();
         if (state.panelView === "browse") renderBrowse();
+        maybeOpenFromHash();
       })
       .catch(function (err) {
         console.warn("[HhiCc地图] " + pair("err.data")[0] + "：", err);
@@ -177,10 +179,20 @@
     $("#d-source-row").hidden = !p.source;
     $("#d-source").textContent = p.source || "";
 
+    var credit = p.credit || "";
+    $("#d-credit-row").hidden = !credit;
+    $("#d-credit").textContent = credit;
+
     var xhs = normalizeLink(p.xhs || "");
     var xhsBtn = $("#d-xhs");
     xhsBtn.hidden = !xhs;
     if (xhs) xhsBtn.href = xhs;
+    var pending = $("#d-pending");
+    if (pending) {
+      var isPending = !xhs && (p.credit || p.source);
+      pending.hidden = !isPending;
+      pending.textContent = isPending ? pair("detail.pending")[0] : "";
+    }
 
     var gcj = mapApi.toGcj(p.lat, p.lng);
     $("#d-navi").href = "https://uri.amap.com/marker?position=" + gcj[1] + "," + gcj[0] +
@@ -196,6 +208,24 @@
     state.selected = p;
     renderDetail(p);
     openPanel();
+    if (p && p.id && location.hash !== "#" + p.id) {
+      try { history.replaceState(null, "", "#" + p.id); } catch (e) { location.hash = p.id; }
+    }
+  }
+
+  // 分享链接：#p001 直达
+  function maybeOpenFromHash() {
+    var id = (location.hash || "").replace(/^#/, "");
+    if (!id || !state.places.length) return;
+    var found = null;
+    for (var i = 0; i < state.places.length; i++) {
+      if (String(state.places[i].id) === id) { found = state.places[i]; break; }
+    }
+    if (!found) return;
+    var ll = mapApi.toDisplay(found.lat, found.lng);
+    var m = mapApi.getMap();
+    if (m) m.setView(ll, Math.max(m.getZoom(), 7), { animate: false });
+    openDetail(found);
   }
 
   /* ---------------- 浏览 + 搜索 ---------------- */
@@ -355,6 +385,9 @@
       }
     }, 240);
     state.panelView = null;
+    if (location.hash) {
+      try { history.replaceState(null, "", location.pathname + location.search); } catch (e) {}
+    }
     mapApi.clearTempPin();
     updateEmptyBadge();
     renderBaseSwitch();
@@ -364,6 +397,8 @@
 
   function enterPickMode() {
     closePanel();
+    state.pickedTags = [];
+    state.publishMode = "self";
     $("#hint-bar").hidden = false;
     mapApi.clearTempPin();
     mapApi.startPick();
@@ -405,6 +440,7 @@
     $("#submit-result").hidden = true;
     $("#btn-generate").disabled = lat == null;
     renderTagPicker();
+    syncPublishMode();
     restoreDraft();
     openPanel();
   }
@@ -421,6 +457,22 @@
     return /^https?:\/\/[^\s]+\.[^\s]+/i.test(normalizeLink(url));
   }
 
+  /* ---------------- 发布方式：自己发 / 站长代发 ---------------- */
+
+  function syncPublishMode() {
+    var owner = state.publishMode === "owner";
+    var ownerFields = document.getElementById("owner-fields");
+    var xhsField = document.getElementById("xhs-field");
+    if (ownerFields) ownerFields.hidden = !owner;
+    if (xhsField) xhsField.hidden = owner;
+    Array.prototype.forEach.call(document.querySelectorAll("#mode-picker .mode-option"), function (el) {
+      el.classList.toggle("is-active", el.getAttribute("data-mode") === state.publishMode);
+    });
+    var radios = document.querySelectorAll('#mode-picker input[name="publish-mode"]');
+    Array.prototype.forEach.call(radios, function (r) {
+      r.checked = r.value === state.publishMode;
+    });
+  }
   function readForm() {
     return {
       name: ($("#f-name").value || "").trim(),
@@ -432,14 +484,21 @@
       contact: ($("#f-contact").value || "").trim(),
       lat: parseFloat($("#f-lat").value),
       lng: parseFloat($("#f-lng").value),
-      tags: state.pickedTags.slice()
+      tags: state.pickedTags.slice(),
+      mode: state.publishMode,
+      credit: ($("#f-credit").value || "").trim(),
+      auth: !!($("#f-auth") && $("#f-auth").checked)
     };
   }
 
   function validate(form) {
     if (!isFinite(form.lat) || !isFinite(form.lng)) return "submit.needPoint";
     if (!form.name || !form.desc) return "submit.needNameDesc";
-    if (!form.xhs) return "submit.needLink";
+    if (form.mode === "owner") {
+      if (!form.auth) return "submit.needAuth";
+      return null;
+    }
+    if (!form.xhs) return "submit.needLinkSelf";
     if (!validLink(form.xhs)) return "submit.badLink";
     return null;
   }
@@ -449,22 +508,37 @@
     var iso = new Date(now.getTime() - now.getTimezoneOffset() * 60000).toISOString().slice(0, 19) + "+08:00";
     return {
       submittedAt: iso,
-      place: {
-        id: "",
-        name: form.name,
-        name_en: form.name_en,
-        lat: Number(form.lat.toFixed(6)),
-        lng: Number(form.lng.toFixed(6)),
-        region: form.region,
-        tags: form.tags,
-        desc: form.desc,
-        desc_en: form.desc_en,
-        xhs: form.xhs,
-        source: "",
-        added: iso.slice(0, 10)
-      },
+      place: placeFromForm(form, iso),
+      rights: form.mode === "owner"
+        ? {
+            mode: "owner",
+            granted: true,
+            grantedAt: iso,
+            statement: "投稿人确认文字与照片为本人拍摄/撰写，并授权 HhiCc地图 站长在其账号代为发布并按约定署名。",
+            credit: form.credit || "匿名"
+          }
+        : { mode: "self", granted: true, grantedAt: iso, statement: "投稿人已在本人小红书账号发布并提交链接。" },
       contact: form.contact
     };
+  }
+
+  function placeFromForm(form, iso) {
+    var place = {
+      id: "",
+      name: form.name,
+      name_en: form.name_en,
+      lat: Number(form.lat.toFixed(6)),
+      lng: Number(form.lng.toFixed(6)),
+      region: form.region,
+      tags: form.tags,
+      desc: form.desc,
+      desc_en: form.desc_en,
+      source: "",
+      added: iso.slice(0, 10)
+    };
+    if (form.mode === "owner") place.credit = form.credit || "匿名";
+    else place.xhs = form.xhs;
+    return place;
   }
 
   function submissionText(sub) {
@@ -476,7 +550,13 @@
       "坐标：" + p.lat + ", " + p.lng + "（WGS-84）",
       p.region ? "地区：" + p.region : "",
       p.tags && p.tags.length ? "标签：" + p.tags.join(" / ") : "",
+      sub.rights && sub.rights.mode === "owner"
+        ? "发布方式：请站长代发（署名：" + (sub.rights.credit || "匿名") + "）"
+        : "发布方式：投稿人已在本人账号发布",
       p.xhs ? "小红书：" + p.xhs : "",
+      sub.rights && sub.rights.mode === "owner" && sub.rights.granted
+        ? "授权：✔ 已授权站长代为发布（" + sub.rights.grantedAt + "）"
+        : "",
       "",
       "简单描述：",
       p.desc,
@@ -660,6 +740,22 @@
       view.hidden = false;
     });
 
+    Array.prototype.forEach.call(document.querySelectorAll('#mode-picker input[name="publish-mode"]'), function (r) {
+      r.addEventListener("change", function () {
+        state.publishMode = r.value === "owner" ? "owner" : "self";
+        syncPublishMode();
+      });
+    });
+
+    $("#d-share").addEventListener("click", function () {
+      if (!state.selected || !state.selected.id) return;
+      var url = location.origin + location.pathname + "#" + state.selected.id;
+      var btn = this;
+      copyText(url).then(function () { flashButton(btn, pair("detail.shared")[0]); }).catch(function () {});
+    });
+
+    window.addEventListener("hashchange", maybeOpenFromHash);
+
     $("#btn-pick-cancel").addEventListener("click", exitPickMode);
 
     Array.prototype.forEach.call(document.querySelectorAll("#base-switch [data-base]"), function (btn) {
@@ -731,6 +827,7 @@
     mapApi.onPlaceClick(openDetail);
     mapApi.onPick(onPicked);
     mapApi.setPlaces(state.places);
+    maybeOpenFromHash();
 
     var m = mapApi.getMap();
     if (m) {

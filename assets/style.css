@@ -183,9 +183,7 @@ body[data-base="imagery"] .leaflet-tile-pane { filter: saturate(0.92) contrast(1
 body[data-base="terrain"] .leaflet-tile-pane { filter: saturate(0.5) contrast(1.03); }
 
 /* 影像底图偏暗：顶栏与版权条加不透明度，避免文字压在卫星图上发灰 */
-body[data-base="imagery"] .topbar { background: rgba(241, 238, 231, 0.95); }
 body[data-base="imagery"] .leaflet-control-attribution { background: rgba(241, 238, 231, 0.9) !important; }
-body[data-base="imagery"] .base-switch { background: rgba(241, 238, 231, 0.94); }
 
 /* 影像底图上的省名改成浅色 + 深色描边，才看得清 */
 body[data-base="imagery"] .province-label span {
@@ -1263,8 +1261,20 @@ body.is-revealing .empty-badge { animation: fade-down 700ms 560ms both; }
 .intro__inner { position: relative; z-index: 1; }
 
 .intro__brand .brand-mark {
+  font-family: "Didot", "Bodoni MT", "Playfair Display", Georgia, "Times New Roman", serif;
+  font-weight: 400;
+  font-size: clamp(46px, 6.4vw, 82px);
+  letter-spacing: 0.01em;
   color: var(--chrome-ink);
-  text-shadow: 0 0 26px rgba(184, 146, 90, 0.28);
+  text-shadow: 0 0 34px rgba(184, 146, 90, 0.32), 0 1px 0 rgba(0, 0, 0, 0.3);
+}
+
+.intro__brand .brand-cn {
+  font-family: var(--font);
+  font-size: clamp(15px, 1.9vw, 22px);
+  letter-spacing: 0.3em;
+  margin-left: 0.55em;
+  vertical-align: 0.28em;
 }
 
 .intro__brand .brand-cn { color: rgba(243, 240, 231, 0.52); }
@@ -1305,6 +1315,94 @@ body.is-revealing .intro { transition: opacity 0.85s cubic-bezier(0.4, 0, 0.2, 1
 @keyframes intro-brand { from { opacity: 0; letter-spacing: 0.3em; transform: translateY(8px); } to { opacity: 1; letter-spacing: 0.02em; transform: none; } }
 @keyframes intro-rule { to { width: min(140px, 34vw); } }
 
+/* 地图四周极淡内阴影：压住边缘，避免地图"糊到屏幕外" */
+.stage::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 900;
+  box-shadow: inset 0 0 60px rgba(17, 20, 15, 0.10), inset 0 22px 44px rgba(17, 20, 15, 0.10);
+}
+
+/* ============================================================
+   投稿：发布方式（自己发 / 站长代发）+ 授权
+   ============================================================ */
+.mode-picker {
+  display: grid;
+  gap: 8px;
+  margin-top: 6px;
+}
+
+.mode-option {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  padding: 9px 11px;
+  border: 1px solid var(--line-strong);
+  border-radius: 9px;
+  background: rgba(255, 255, 255, 0.5);
+  cursor: pointer;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.mode-option:hover { background: var(--paper-raise); }
+
+.mode-option.is-active {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.mode-option input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.mode-option__dot {
+  flex: 0 0 auto;
+  width: 14px;
+  height: 14px;
+  margin-top: 3px;
+  border-radius: 50%;
+  border: 1.5px solid var(--line-strong);
+  position: relative;
+}
+
+.mode-option.is-active .mode-option__dot { border-color: var(--accent); }
+
+.mode-option.is-active .mode-option__dot::after {
+  content: "";
+  position: absolute;
+  inset: 2px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+
+.mode-option__text { font-size: 12.5px; line-height: 1.6; }
+.mode-option__text .en { display: block; margin: 1px 0 0; font-size: 0.92em; color: var(--ink-faint); opacity: 1; }
+
+.auth-box {
+  display: flex;
+  gap: 9px;
+  align-items: flex-start;
+  margin-top: 10px;
+  padding: 10px 11px;
+  border: 1px dashed var(--line-strong);
+  border-radius: 9px;
+  font-size: 12px;
+  line-height: 1.65;
+  color: var(--ink-soft);
+  cursor: pointer;
+}
+
+.auth-box input { margin-top: 3px; width: 15px; height: 15px; accent-color: var(--accent); flex: 0 0 auto; }
+
+.auth-box__text .en { display: block; margin-top: 2px; color: var(--ink-faint); font-size: 0.94em; }
+
+@media (max-width: 640px) {
+  .stage::after { box-shadow: inset 0 0 36px rgba(17, 20, 15, 0.1); }
+}
 /* 地图素材在深色顶栏下更暖一点 */
 body[data-base="vector"] .leaflet-tile-pane,
 body[data-base="fallback"] .leaflet-tile-pane {

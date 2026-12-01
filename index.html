@@ -90,6 +90,10 @@
         <dt data-i18n="detail.tags">标签</dt>
         <dd><span class="chips" id="d-tags"></span></dd>
       </div>
+      <div class="meta__row" id="d-credit-row">
+        <dt data-i18n="detail.credit">署名</dt>
+        <dd id="d-credit"></dd>
+      </div>
       <div class="meta__row" id="d-source-row">
         <dt data-i18n="detail.source">投稿人</dt>
         <dd id="d-source"></dd>
@@ -98,9 +102,11 @@
 
     <p class="desc" id="d-desc"></p>
     <p class="desc desc--en" id="d-desc-en"></p>
+    <p class="view__note" id="d-pending" hidden></p>
 
     <div class="view__actions">
       <a class="btn" id="d-xhs" target="_blank" rel="noopener" data-i18n="detail.xhs">看小红书笔记</a>
+      <button type="button" class="btn btn--ghost btn--sm" id="d-share" data-i18n="detail.share">复制链接</button>
       <button type="button" class="btn btn--ghost btn--sm" id="d-locate" data-i18n="detail.locate">定位到这里</button>
       <a class="btn btn--ghost btn--sm" id="d-navi" target="_blank" rel="noopener" data-i18n="detail.navi">在高德地图中打开</a>
     </div>
@@ -136,10 +142,38 @@
         <textarea id="f-desc" rows="4" maxlength="1500" data-i18n-ph="submit.descPh"></textarea>
       </label>
 
-      <label class="field">
+      <div class="field">
+        <span class="field__label" data-i18n="submit.publish">小红书笔记怎么发</span>
+        <div class="mode-picker" id="mode-picker">
+          <label class="mode-option is-active" data-mode="self">
+            <input type="radio" name="publish-mode" value="self" checked>
+            <span class="mode-option__dot"></span>
+            <span class="mode-option__text" data-i18n="submit.mode.self">我自己发过了，填链接</span>
+          </label>
+          <label class="mode-option" data-mode="owner">
+            <input type="radio" name="publish-mode" value="owner">
+            <span class="mode-option__dot"></span>
+            <span class="mode-option__text" data-i18n="submit.mode.owner">还没发，请站长代发</span>
+          </label>
+        </div>
+      </div>
+
+      <div class="field" id="xhs-field">
         <span class="field__label" data-i18n="submit.xhs">小红书笔记链接</span>
         <input id="f-xhs" type="url" maxlength="300" autocomplete="off" data-i18n-ph="submit.xhsPh">
-      </label>
+      </div>
+
+      <div class="field" id="owner-fields" hidden>
+        <p class="field__hint" data-i18n="submit.ownerHint"></p>
+        <label class="field">
+          <span class="field__label" data-i18n="submit.credit">署名方式</span>
+          <input id="f-credit" type="text" maxlength="60" autocomplete="off" data-i18n-ph="submit.creditPh">
+        </label>
+        <label class="auth-box">
+          <input type="checkbox" id="f-auth">
+          <span class="auth-box__text" data-i18n="submit.authText"></span>
+        </label>
+      </div>
 
       <div class="field field--pair">
         <label class="field">

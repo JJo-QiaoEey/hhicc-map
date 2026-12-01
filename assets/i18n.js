@@ -49,6 +49,10 @@ window.TN.text = (function () {
     "detail.coordTip": ["点击坐标可复制", "Click coordinates to copy"],
     "detail.locate": ["定位到这里", "Zoom here"],
     "detail.nav": ["导航", "Navigate"],
+    "detail.share": ["复制链接", "Copy link"],
+    "detail.shared": ["链接已复制", "Link copied"],
+    "detail.credit": ["署名", "Credit"],
+    "detail.pending": ["笔记由站长代发", "Published by the site owner"],
 
     /* 浏览 */
     "browse.title": ["浏览地点", "Browse places"],
@@ -60,8 +64,8 @@ window.TN.text = (function () {
 
     /* 投稿 */
     "submit.title": ["投稿一个地点", "Submit a place"],
-    "submit.subtitle": ["写下你发现的小众旅行信息，附上小红书笔记链接，站长审核后上线。",
-                        "Describe a spot you found and attach your Xiaohongshu note. It goes live after review."],
+    "submit.subtitle": ["写下你发现的小众旅行信息。已发过笔记就贴链接；没发过可以把素材交给我代发（需勾选授权）。",
+                        "Describe a spot you found. Paste your Xiaohongshu link, or hand over the material and let the owner publish it (authorisation required)."],
     "submit.pickFirst": ["先在地图上点击一个位置", "First, click a location on the map"],
     "submit.picked": ["已选定位置", "Location picked"],
     "submit.repick": ["重新选点", "Pick again"],
@@ -70,6 +74,16 @@ window.TN.text = (function () {
     "submit.desc": ["简单描述", "Short note"],
     "submit.descPh": ["一句话说清：怎么去、什么季节、多久、要注意什么…",
                       "One short paragraph: how to get there, best season, what to watch out for…"],
+    "submit.publish": ["小红书笔记怎么发", "How the note gets published"],
+    "submit.mode.self": ["我自己发过了，填链接", "I posted it myself — paste the link"],
+    "submit.mode.owner": ["还没发，请站长代发", "Not posted yet — publish it for me"],
+    "submit.ownerHint": ["照片请作为邮件附件一起发送；文字用下面生成的内容。站长代发会标注你的署名。", "Attach your photos to the email; the text is in the generated submission. Your credit will be shown."],
+    "submit.credit": ["署名方式", "Credit as"],
+    "submit.creditPh": ["例如：小红书 @旅行者A，或「匿名」", "e.g. Xiaohongshu @yourname, or \"anonymous\""],
+    "submit.authTitle": ["授权发布", "Publishing authorisation"],
+    "submit.authText": ["我确认文字与照片由我本人拍摄/撰写，并授权 HhiCc地图 站长的账号代为发布，按上面的署名方式署名。", "I confirm the text and photos are my own, and authorise the site owner to publish them on their account with the credit above."],
+    "submit.needAuth": ["请勾选授权后继续", "Please tick the authorisation box"],
+    "submit.needLinkSelf": ["选了「我自己发」就需要填小红书链接", "You chose to post it yourself — please paste the link"],
     "submit.xhs": ["小红书笔记链接", "Xiaohongshu link"],
     "submit.xhsPh": ["https://www.xiaohongshu.com/…（也可以贴 xhslink.com 短链）",
                      "https://www.xiaohongshu.com/… or a xhslink.com short link"],
