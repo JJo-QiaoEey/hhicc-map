@@ -1408,6 +1408,58 @@ body[data-base="vector"] .leaflet-tile-pane,
 body[data-base="fallback"] .leaflet-tile-pane {
   filter: saturate(0.34) sepia(0.08) contrast(1.03) brightness(1.01);
 }
+/* ============================================================
+   压在地图上的 UI：一律实底 + 描边 + 阴影，保证影像图上也可读
+   ============================================================ */
+.topbar {
+  background: #0f120d;
+  border-bottom: 1px solid rgba(243, 240, 231, 0.16);
+  box-shadow: 0 2px 20px rgba(6, 8, 4, 0.35);
+}
+
+.base-switch {
+  background: #0e110c;
+  border: 1px solid rgba(243, 240, 231, 0.30);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  box-shadow: 0 10px 30px rgba(6, 8, 4, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+
+.base-switch__btn {
+  color: rgba(246, 243, 235, 0.92);
+  font-weight: 400;
+}
+
+.base-switch__btn .en { opacity: 0.72; }
+
+.base-switch__btn:hover {
+  background: rgba(243, 240, 231, 0.16);
+  color: #ffffff;
+}
+
+.base-switch__btn.is-active {
+  background: var(--brass);
+  color: #14170f;
+  font-weight: 600;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35);
+}
+
+.base-switch__btn.is-active .en { opacity: 0.62; }
+
+/* 缩放控件与版权条：在卫星图上加阴影才看得清 */
+.leaflet-control-zoom { box-shadow: 0 6px 20px rgba(6, 8, 4, 0.35) !important; }
+.leaflet-control-zoom a { background: #fbf9f4 !important; }
+.leaflet-control-attribution {
+  box-shadow: 0 4px 14px rgba(6, 8, 4, 0.28) !important;
+}
+
+/* 影像模式下，界面元素再加一层描边，避免和暗色卫星图糊在一起 */
+body[data-base="imagery"] .topbar { border-bottom-color: rgba(243, 240, 231, 0.22); }
+body[data-base="imagery"] .base-switch { border-color: rgba(243, 240, 231, 0.40); }
+body[data-base="imagery"] .empty-badge__btn,
+body[data-base="imagery"] .hint-bar {
+  box-shadow: 0 10px 30px rgba(6, 8, 4, 0.45);
+}
 /* 尊重系统「减少动态效果」 */
 @media (prefers-reduced-motion: reduce) {
   *,
