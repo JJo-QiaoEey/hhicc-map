@@ -1,5 +1,5 @@
 /* ============================================================
-   旅人笔记 · 入库工作台（站长自用）
+   HhiCc地图 · 入库工作台（站长自用）
    ------------------------------------------------------------
    从线上 data/places.json 读入 → 粘贴投稿 → 校验 / 编辑 / 排序
    → 导出 places.json → 替换仓库文件后推送。
@@ -64,6 +64,7 @@
     if (Array.isArray(p.tags) && p.tags.length) out.tags = p.tags.map(String);
     if (p.desc) out.desc = String(p.desc).trim();
     if (p.desc_en) out.desc_en = String(p.desc_en).trim();
+    if (p.xhs) out.xhs = String(p.xhs).trim();
     if (p.source) out.source = String(p.source).trim();
     out.added = p.added || today();
     return out;
@@ -87,7 +88,8 @@
         }
       }
     }
-    if (!p.desc) list.push("建议填写旅行信息（可为空但不推荐）");
+    if (!p.desc) list.push("建议填写简单描述（可为空但不推荐）");
+    if (!p.xhs) list.push("缺少小红书笔记链接（当前收录模式依赖它）");
     return list;
   }
 
@@ -172,6 +174,7 @@
     $("#f-tags").value = (p.tags || []).join(", ");
     $("#f-desc").value = p.desc || "";
     $("#f-desc-en").value = p.desc_en || "";
+    $("#f-xhs").value = p.xhs || "";
     $("#f-source").value = p.source || "";
     $("#f-added").value = p.added || "";
 
@@ -197,6 +200,7 @@
     p.region_en = $("#f-region-en").value;
     p.desc = $("#f-desc").value;
     p.desc_en = $("#f-desc-en").value;
+    p.xhs = $("#f-xhs").value;
     p.source = $("#f-source").value;
     p.added = $("#f-added").value;
     p.tags = $("#f-tags").value.split(/[,，]/).map(function (s) { return s.trim(); }).filter(Boolean);
@@ -379,7 +383,7 @@
     $("#filter").addEventListener("input", renderList);
 
     ["f-id", "f-name", "f-name-en", "f-lat", "f-lng", "f-region", "f-region-en",
-     "f-tags", "f-desc", "f-desc-en", "f-source", "f-added"].forEach(function (id) {
+     "f-tags", "f-desc", "f-desc-en", "f-xhs", "f-source", "f-added"].forEach(function (id) {
       $("#" + id).addEventListener("input", readEditor);
     });
 

@@ -1,14 +1,15 @@
 /* ============================================================
-   旅人笔记 · 页面逻辑
+   HhiCc地图 · 页面逻辑
    ------------------------------------------------------------
-   数据加载、双语切换、详情面板、投稿流程、首屏动效。
+   数据加载、详情 / 浏览 / 投稿面板、入场编排。
+   （中英同屏双语，文案见 assets/i18n.js）
    ============================================================ */
 
 (function () {
   "use strict";
 
   var cfg = window.TN.config;
-  var i18n = window.TN.i18n;
+  var T = window.TN.text;
   var mapApi = window.TN.mapApi;
 
   var state = {
@@ -16,24 +17,21 @@
     selected: null,
     pickPoint: null,
     panelView: null,
-    picked: false
+    browseQuery: "",
+    browseTag: ""
   };
 
   var DRAFT_KEY = "tn.draft";
-  var MAP_READY_TIMEOUT = 8000;
 
   function $(sel) { return document.querySelector(sel); }
-  function $all(sel) { return Array.prototype.slice.call(document.querySelectorAll(sel)); }
-
-  function prefersReducedMotion() {
-    return !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
-  }
-
   function esc(str) {
     return String(str == null ? "" : str)
       .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
       .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
   }
+  function pair(key) { return T.pair(key); }
+
+  var reduceMotion = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
 
   /* ---------------- 剪贴板 / 下载 ---------------- */
 
@@ -56,7 +54,7 @@
   }
 
   function flashButton(btn, text) {
-    if (!btn || !btn.dataset.originalText) btn.dataset.originalText = btn.textContent;
+    if (!btn.dataset.originalText) btn.dataset.originalText = btn.textContent;
     btn.textContent = text;
     clearTimeout(btn._flashTimer);
     btn._flashTimer = setTimeout(function () {
@@ -65,7 +63,7 @@
   }
 
   function downloadJson(filename, obj) {
-    var blob = new Blob([JSON.stringify(obj, null, 2)], { type: "application/json;charset=utf-8" });
+    var blob = new Blob([JSON.stringify(obj, null, 2) + "\n"], { type: "application/json;charset=utf-8" });
     var url = URL.createObjectURL(blob);
     var a = document.createElement("a");
     a.href = url;
@@ -74,6 +72,39 @@
     a.click();
     document.body.removeChild(a);
     setTimeout(function () { URL.revokeObjectURL(url); }, 3000);
+  }
+
+  /* ---------------- 入场：品牌页 → 揭开地图 ---------------- */
+
+  function runIntro() {
+    var intro = $("#intro");
+    var map = mapApi.getMap();
+    var done = false;
+
+    function reveal() {
+      if (done) return;
+      done = true;
+      document.body.classList.remove("is-intro");
+      document.body.classList.add("is-revealing");
+      setTimeout(function () {
+        document.body.classList.remove("is-revealing");
+        if (intro) intro.hidden = true;
+      }, 1600);
+    }
+
+    if (reduceMotion) {
+      if (intro) intro.hidden = true;
+      document.body.classList.remove("is-intro");
+      return;
+    }
+
+    if (map) {
+      // 首次瓦片铺满后再揭幕（最多等 1.2s，不让用户等网络）
+      map.once("load", function () { setTimeout(reveal, 120); });
+      setTimeout(reveal, 1200);
+    } else {
+      setTimeout(reveal, 500);
+    }
   }
 
   /* ---------------- 数据 ---------------- */
@@ -91,9 +122,10 @@
         });
         mapApi.setPlaces(state.places);
         updateEmptyBadge();
+        if (state.panelView === "browse") renderBrowse();
       })
       .catch(function (err) {
-        console.warn("[旅人笔记] " + i18n.t("err.data") + "：", err);
+        console.warn("[HhiCc地图] " + pair("err.data")[0] + "：", err);
         state.places = [];
         mapApi.setPlaces([]);
         updateEmptyBadge();
@@ -103,45 +135,29 @@
   function updateEmptyBadge() {
     var badge = $("#empty-badge");
     if (!badge) return;
-    badge.hidden = state.places.length > 0 || state.panelView === "submit";
+    badge.hidden = state.places.length > 0 || state.panelView === "submit" || state.panelView === "browse";
   }
 
-  /* ---------------- 详情面板 ---------------- */
+  /* ---------------- 详情 ---------------- */
 
-  function placeName(place) {
-    var en = i18n.getLang() === "en";
-    return (en && place.name_en) ? place.name_en : place.name;
-  }
+  function placeName(p) { return p.name || p.name_en || ""; }
+  function formatCoords(lat, lng) { return lat.toFixed(5) + ", " + lng.toFixed(5); }
 
-  function placeDesc(place) {
-    var en = i18n.getLang() === "en";
-    var text = (en && place.desc_en) ? place.desc_en : (place.desc || "");
-    return text;
-  }
+  function renderDetail(p) {
+    $("#d-name").textContent = placeName(p);
 
-  function placeRegion(place) {
-    var en = i18n.getLang() === "en";
-    return (en && place.region_en) ? place.region_en : (place.region || "");
-  }
+    var enName = p.name_en && p.name_en !== p.name ? p.name_en : "";
+    $("#d-name-en").textContent = enName;
+    $("#d-name-en").hidden = !enName;
 
-  function formatCoords(lat, lng) {
-    return lat.toFixed(5) + ", " + lng.toFixed(5);
-  }
-
-  function renderDetail(place) {
-    var en = i18n.getLang() === "en";
-
-    $("#d-name").textContent = placeName(place);
-    $("#d-name-en").textContent = en ? "" : (place.name_en || "");
-
-    var region = placeRegion(place);
+    var region = p.region || p.region_en || "";
     $("#d-region-row").hidden = !region;
     $("#d-region").textContent = region;
 
-    $("#d-coords").textContent = formatCoords(place.lat, place.lng);
-    $("#d-coords").dataset.copy = formatCoords(place.lat, place.lng);
+    $("#d-coords").textContent = formatCoords(p.lat, p.lng);
+    $("#d-coords").dataset.copy = formatCoords(p.lat, p.lng);
 
-    var tags = Array.isArray(place.tags) ? place.tags : [];
+    var tags = Array.isArray(p.tags) ? p.tags : [];
     var tagsBox = $("#d-tags");
     tagsBox.innerHTML = "";
     $("#d-tags-row").hidden = tags.length === 0;
@@ -152,37 +168,123 @@
       tagsBox.appendChild(chip);
     });
 
-    $("#d-desc").textContent = placeDesc(place);
-    $("#d-desc").hidden = !placeDesc(place);
+    $("#d-desc").textContent = p.desc || "";
+    $("#d-desc").hidden = !p.desc;
+    $("#d-desc-en").textContent = p.desc_en || "";
+    $("#d-desc-en").hidden = !p.desc_en;
 
-    var source = place.source || "";
-    $("#d-source-row").hidden = !source;
-    $("#d-source").textContent = source;
+    $("#d-source-row").hidden = !p.source;
+    $("#d-source").textContent = p.source || "";
 
-    // 外部跳转（高德需要 GCJ-02 坐标）
-    var gcj = mapApi.toGcj(place.lat, place.lng);
+    var xhs = normalizeLink(p.xhs || "");
+    var xhsBtn = $("#d-xhs");
+    xhsBtn.hidden = !xhs;
+    if (xhs) xhsBtn.href = xhs;
+
+    var gcj = mapApi.toGcj(p.lat, p.lng);
     $("#d-navi").href = "https://uri.amap.com/marker?position=" + gcj[1] + "," + gcj[0] +
-      "&name=" + encodeURIComponent(placeName(place) || "") + "&src=traveler-notes-map";
+      "&name=" + encodeURIComponent(placeName(p)) + "&src=hhicc-map";
 
     $("#view-detail").hidden = false;
+    $("#view-browse").hidden = true;
     $("#view-submit").hidden = true;
     state.panelView = "detail";
   }
 
-  function openDetail(place) {
-    state.selected = place;
-    renderDetail(place);
+  function openDetail(p) {
+    state.selected = p;
+    renderDetail(p);
     openPanel();
   }
 
-  /* ---------------- 面板开关 ---------------- */
+  /* ---------------- 浏览 + 搜索 ---------------- */
+
+  function allTags() {
+    var seen = {};
+    var out = [];
+    state.places.forEach(function (p) {
+      (p.tags || []).forEach(function (t) {
+        if (t && !seen[t]) { seen[t] = 1; out.push(t); }
+      });
+    });
+    return out.sort();
+  }
+
+  function renderBrowse() {
+    var q = state.browseQuery.trim().toLowerCase();
+    var tag = state.browseTag;
+
+    // 标签筛选条
+    var tagsBox = $("#browse-tags");
+    tagsBox.innerHTML = "";
+    var chips = [{ key: "", label: pair("browse.all")[0] }].concat(
+      allTags().map(function (t) { return { key: t, label: t }; })
+    );
+    chips.forEach(function (item) {
+      var btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "tagchip" + (tag === item.key ? " is-active" : "");
+      btn.textContent = item.label;
+      btn.addEventListener("click", function () {
+        state.browseTag = state.browseTag === item.key ? "" : item.key;
+        renderBrowse();
+      });
+      tagsBox.appendChild(btn);
+    });
+
+    var list = state.places.filter(function (p) {
+      if (tag && (p.tags || []).indexOf(tag) < 0) return false;
+      if (!q) return true;
+      var hay = [p.name, p.name_en, p.region, p.region_en, p.desc, p.desc_en, (p.tags || []).join(" ")]
+        .join(" ").toLowerCase();
+      return hay.indexOf(q) >= 0;
+    });
+
+    var ul = $("#browse-list");
+    ul.innerHTML = "";
+    list.forEach(function (p) {
+      var li = document.createElement("li");
+      li.className = "browse__item";
+      var desc = (p.desc || "").slice(0, 46);
+      li.innerHTML =
+        '<span class="browse__name">' + esc(placeName(p)) + "</span>" +
+        (p.name_en ? '<span class="browse__en">' + esc(p.name_en) + "</span>" : "") +
+        (p.region ? '<span class="browse__region">' + esc(p.region) + "</span>" : "") +
+        (desc ? '<span class="browse__desc">' + esc(desc) + (p.desc.length > 46 ? "…" : "") + "</span>" : "") +
+        (p.xhs ? '<span class="browse__xhs">小红书 ↗</span>' : "");
+      li.addEventListener("click", function () {
+        closePanel();
+        var ll = mapApi.toDisplay(p.lat, p.lng);
+        var m = mapApi.getMap();
+        if (m) {
+          m.flyTo(ll, Math.max(m.getZoom(), 7), { duration: 0.85 });
+          setTimeout(function () { openDetail(p); }, 700);
+        } else {
+          openDetail(p);
+        }
+      });
+      ul.appendChild(li);
+    });
+
+    $("#browse-empty").hidden = list.length !== 0;
+    var countText = pair("browse.count")[0].replace("{n}", list.length);
+    var countEn = pair("browse.count")[1].replace("{n}", list.length);
+    $("#browse-count").innerHTML = '<span class="zh">' + countText + '</span><span class="en">' + countEn + "</span>";
+
+    $("#view-detail").hidden = true;
+    $("#view-submit").hidden = true;
+    $("#view-browse").hidden = false;
+    state.panelView = "browse";
+    updateEmptyBadge();
+  }
+
+  /* ---------------- 面板 ---------------- */
 
   function openPanel() {
     var panel = $("#panel");
     var scrim = $("#scrim");
     panel.hidden = false;
     scrim.hidden = false;
-    // 下一帧加 class，保证过渡能触发
     requestAnimationFrame(function () {
       panel.classList.add("is-open");
       scrim.classList.add("is-open");
@@ -208,29 +310,22 @@
     updateEmptyBadge();
   }
 
-  /* ---------------- 投稿流程 ---------------- */
-
-  var pickHintTimer = null;
+  /* ---------------- 投稿 ---------------- */
 
   function enterPickMode() {
     closePanel();
     $("#hint-bar").hidden = false;
-    state.picked = false;
     mapApi.clearTempPin();
     mapApi.startPick();
-    var cancelBtn = $("#btn-pick-cancel");
-    if (cancelBtn) cancelBtn.focus({ preventScroll: true });
   }
 
   function exitPickMode() {
     mapApi.stopPick();
     $("#hint-bar").hidden = true;
-    clearTimeout(pickHintTimer);
   }
 
   function onPicked(point) {
     state.pickPoint = point;
-    state.picked = true;
     exitPickMode();
     openSubmitPanel(point);
   }
@@ -240,6 +335,7 @@
     var lng = point ? point.lng : null;
 
     $("#view-detail").hidden = true;
+    $("#view-browse").hidden = true;
     $("#view-submit").hidden = false;
     state.panelView = "submit";
 
@@ -248,19 +344,30 @@
 
     var pickInfo = $("#pick-info");
     if (lat == null) {
-      pickInfo.textContent = i18n.t("submit.pickFirst");
+      pickInfo.textContent = pair("submit.pickFirst")[0];
       pickInfo.classList.remove("is-ok");
     } else {
-      pickInfo.textContent = i18n.t("submit.picked") + " · " + formatCoords(lat, lng);
+      pickInfo.textContent = pair("submit.picked")[0] + " · " + formatCoords(lat, lng);
       pickInfo.classList.add("is-ok");
     }
 
     $("#submit-stage").hidden = false;
     $("#submit-result").hidden = true;
-    var generateBtn = $("#btn-generate");
-    generateBtn.disabled = lat == null;
+    $("#btn-generate").disabled = lat == null;
     restoreDraft();
     openPanel();
+  }
+
+  function normalizeLink(url) {
+    var s = String(url || "").trim();
+    if (!s) return "";
+    if (/^https?:\/\//i.test(s)) return s;
+    if (/^[a-z0-9-]+(\.[a-z0-9-]+)+(\/|$)/i.test(s)) return "https://" + s;
+    return s;
+  }
+
+  function validLink(url) {
+    return /^https?:\/\/[^\s]+\.[^\s]+/i.test(normalizeLink(url));
   }
 
   function readForm() {
@@ -269,6 +376,7 @@
       name_en: ($("#f-name-en").value || "").trim(),
       desc: ($("#f-desc").value || "").trim(),
       desc_en: ($("#f-desc-en").value || "").trim(),
+      xhs: normalizeLink($("#f-xhs").value),
       region: ($("#f-region").value || "").trim(),
       contact: ($("#f-contact").value || "").trim(),
       lat: parseFloat($("#f-lat").value),
@@ -280,6 +388,8 @@
   function validate(form) {
     if (!isFinite(form.lat) || !isFinite(form.lng)) return "submit.needPoint";
     if (!form.name || !form.desc) return "submit.needNameDesc";
+    if (!form.xhs) return "submit.needLink";
+    if (!validLink(form.xhs)) return "submit.badLink";
     return null;
   }
 
@@ -298,6 +408,7 @@
         tags: form.tags,
         desc: form.desc,
         desc_en: form.desc_en,
+        xhs: form.xhs,
         source: "",
         added: iso.slice(0, 10)
       },
@@ -308,18 +419,19 @@
   function submissionText(sub) {
     var p = sub.place;
     var lines = [
-      "【旅人笔记 · 地点投稿】",
+      "【HhiCc地图 · 地点投稿】",
       "名称：" + p.name,
-      (p.name_en ? "英文名：" + p.name_en : ""),
+      p.name_en ? "英文名：" + p.name_en : "",
       "坐标：" + p.lat + ", " + p.lng + "（WGS-84）",
-      (p.region ? "地区：" + p.region : ""),
-      (p.tags.length ? "标签：" + p.tags.join(" / ") : ""),
+      p.region ? "地区：" + p.region : "",
+      p.tags && p.tags.length ? "标签：" + p.tags.join(" / ") : "",
+      p.xhs ? "小红书：" + p.xhs : "",
       "",
-      "旅行信息：",
+      "简单描述：",
       p.desc,
-      (p.desc_en ? "\nEnglish: " + p.desc_en : ""),
+      p.desc_en ? "\nEnglish: " + p.desc_en : "",
       "",
-      (sub.contact ? "联系方式：" + sub.contact : ""),
+      sub.contact ? "联系方式：" + sub.contact : "",
       "提交时间：" + sub.submittedAt,
       "",
       "--- 以下为可直接入库的 JSON ---",
@@ -333,7 +445,7 @@
     $("#submit-payload").textContent = text;
     $("#submit-stage").hidden = true;
     $("#submit-result").hidden = false;
-    $("#submit-result-note").textContent = i18n.t("submit.result");
+    $("#submit-result-note").innerHTML = T.html("submit.result");
     $("#submit-channel-msg").hidden = true;
     buildChannelButtons(sub, text);
     saveDraft(sub);
@@ -346,26 +458,24 @@
     var channels = cfg.SUBMIT || {};
     var any = false;
 
-    function addButton(label, className, handler) {
+    function addButton(key, className, handler) {
       var btn = document.createElement("button");
       btn.type = "button";
       btn.className = className;
-      btn.textContent = label;
+      btn.innerHTML = T.html(key);
       btn.addEventListener("click", handler);
       box.appendChild(btn);
       return btn;
     }
 
-    // 主通道：邮件（当前只开这一个）
     if (channels.EMAIL) {
       any = true;
-      addButton(i18n.t("submit.email"), "btn btn--block", function () {
-        var subject = "旅人笔记投稿：" + sub.place.name;
+      addButton("submit.email", "btn btn--block", function () {
+        var subject = "HhiCc地图投稿：" + sub.place.name;
         location.href = "mailto:" + encodeURIComponent(channels.EMAIL) +
           "?subject=" + encodeURIComponent(subject) +
           "&body=" + encodeURIComponent(text);
       });
-
       var mailHint = document.createElement("p");
       mailHint.className = "channels__hint";
       mailHint.textContent = channels.EMAIL;
@@ -374,7 +484,7 @@
 
     if (channels.GITHUB_ISSUE_URL) {
       any = true;
-      addButton(i18n.t("submit.issue"), "btn btn--block", function () {
+      addButton("submit.issue", "btn btn--block", function () {
         var url = channels.GITHUB_ISSUE_URL +
           (channels.GITHUB_ISSUE_URL.indexOf("?") >= 0 ? "&" : "?") +
           "title=" + encodeURIComponent("地点投稿：" + sub.place.name) +
@@ -387,12 +497,12 @@
       any = true;
       var msg = $("#submit-channel-msg");
       msg.hidden = false;
-      msg.textContent = i18n.t("submit.wechat") + "：" + channels.WECHAT;
+      msg.textContent = channels.WECHAT;
     }
 
     if (channels.FORM_ENDPOINT) {
       any = true;
-      addButton(i18n.t("submit.send"), "btn btn--block", function () {
+      addButton("action.submit", "btn btn--block", function () {
         fetch(channels.FORM_ENDPOINT, {
           method: "POST",
           headers: { "Content-Type": "application/json", "Accept": "application/json" },
@@ -400,21 +510,20 @@
         }).then(function (res) {
           if (!res.ok) throw new Error("HTTP " + res.status);
           $("#submit-channel-msg").hidden = false;
-          $("#submit-channel-msg").textContent = i18n.t("submit.thanks");
+          $("#submit-channel-msg").textContent = pair("submit.thanks")[0];
         }).catch(function () {
           $("#submit-channel-msg").hidden = false;
-          $("#submit-channel-msg").textContent = i18n.t("err.generic");
+          $("#submit-channel-msg").textContent = pair("err.generic")[0];
         });
       });
     }
 
-    // 备用：复制 / 下载（不经过任何服务器，邮件打不开时也能把内容带走）
     var fallback = document.createElement("div");
     fallback.className = "channels__fallback";
     if (any) {
       var or = document.createElement("span");
       or.className = "channels__or";
-      or.textContent = i18n.t("submit.or");
+      or.innerHTML = T.html("submit.or");
       fallback.appendChild(or);
     }
     box.appendChild(fallback);
@@ -422,12 +531,12 @@
     var copyBtn = document.createElement("button");
     copyBtn.type = "button";
     copyBtn.className = "btn btn--ghost btn--sm";
-    copyBtn.textContent = i18n.t("submit.copy");
+    copyBtn.innerHTML = T.html("submit.copy");
     copyBtn.addEventListener("click", function () {
-      copyText(text).then(function () { flashButton(copyBtn, i18n.t("action.copied")); })
+      copyText(text).then(function () { flashButton(copyBtn, pair("submit.copy")[0] + " ✓"); })
         .catch(function () {
           $("#submit-channel-msg").hidden = false;
-          $("#submit-channel-msg").textContent = i18n.t("err.clipboard");
+          $("#submit-channel-msg").textContent = pair("err.clipboard")[0];
         });
     });
     fallback.appendChild(copyBtn);
@@ -435,58 +544,72 @@
     var dlBtn = document.createElement("button");
     dlBtn.type = "button";
     dlBtn.className = "btn btn--ghost btn--sm";
-    dlBtn.textContent = i18n.t("submit.download");
+    dlBtn.innerHTML = T.html("submit.download");
     dlBtn.addEventListener("click", function () {
-      downloadJson("traveler-notes-submission-" + sub.place.lat.toFixed(4) + "_" + sub.place.lng.toFixed(4) + ".json", sub);
+      downloadJson("hhicc-submission-" + sub.place.lat.toFixed(4) + "_" + sub.place.lng.toFixed(4) + ".json", sub);
     });
     fallback.appendChild(dlBtn);
 
     if (!any) {
       var msg2 = $("#submit-channel-msg");
       msg2.hidden = false;
-      msg2.textContent = i18n.t("submit.nochannel");
+      msg2.textContent = pair("submit.nochannel")[0];
     }
   }
 
-  /* ---------------- 投稿草稿 ---------------- */
+  /* ---------------- 草稿 ---------------- */
 
   function saveDraft(sub) {
     try { localStorage.setItem(DRAFT_KEY, JSON.stringify(sub)); } catch (e) {}
   }
 
   function restoreDraft() {
-    // 只回填文字字段；坐标始终以本次选点为准
     var raw = null;
     try { raw = localStorage.getItem(DRAFT_KEY); } catch (e) {}
     if (!raw) return;
     try {
-      var sub = JSON.parse(raw);
-      var p = sub.place || {};
+      var p = (JSON.parse(raw) || {}).place || {};
       if (p.name && !$("#f-name").value) $("#f-name").value = p.name;
       if (p.desc && !$("#f-desc").value) $("#f-desc").value = p.desc;
+      if (p.xhs && !$("#f-xhs").value) $("#f-xhs").value = p.xhs;
       if (p.region && !$("#f-region").value) $("#f-region").value = p.region;
       if (p.name_en && !$("#f-name-en").value) $("#f-name-en").value = p.name_en;
       if (p.desc_en && !$("#f-desc-en").value) $("#f-desc-en").value = p.desc_en;
     } catch (e) {}
   }
 
-  /* ---------------- 界面绑定 ---------------- */
+  /* ---------------- 事件 ---------------- */
 
   function bindUI() {
-    var langBtn = $("#btn-lang");
-    langBtn.addEventListener("click", function () {
-      i18n.setLang(i18n.getLang() === "zh" ? "en" : "zh");
-    });
-
     $("#btn-submit").addEventListener("click", function () {
       if (state.panelView === "submit") { closePanel(); return; }
       enterPickMode();
     });
 
-    $("#btn-pick-cancel").addEventListener("click", function () {
-      exitPickMode();
+    $("#btn-browse").addEventListener("click", function () {
+      if (state.panelView === "browse") { closePanel(); return; }
+      state.browseQuery = "";
+      state.browseTag = "";
+      var input = $("#browse-search");
+      if (input) input.value = "";
+      renderBrowse();
+      openPanel();
     });
 
+    $("#browse-search").addEventListener("input", function () {
+      state.browseQuery = this.value;
+      var view = $("#view-browse");
+      var focused = true;
+      renderBrowse();
+      // 重新渲染后保持输入焦点
+      if (focused) {
+        var inp = $("#browse-search");
+        if (inp) { inp.focus(); inp.setSelectionRange(inp.value.length, inp.value.length); }
+      }
+      view.hidden = false;
+    });
+
+    $("#btn-pick-cancel").addEventListener("click", exitPickMode);
     $("#panel-close").addEventListener("click", closePanel);
     $("#scrim").addEventListener("click", closePanel);
 
@@ -501,7 +624,7 @@
       var msg = $("#submit-form-msg");
       if (problem) {
         msg.hidden = false;
-        msg.textContent = i18n.t(problem);
+        msg.textContent = pair(problem)[0];
         return;
       }
       msg.hidden = true;
@@ -526,43 +649,16 @@
       if (!state.selected) return;
       var ll = mapApi.toDisplay(state.selected.lat, state.selected.lng);
       var m = mapApi.getMap();
-      if (m) m.flyTo(ll, Math.max(m.getZoom(), 9), { duration: 0.9 });
+      if (m) m.flyTo(ll, Math.max(m.getZoom(), 10), { duration: 0.9 });
     });
 
-    $("#empty-badge").addEventListener("click", function (e) {
-      if (e.target.closest("#btn-empty-submit")) enterPickMode();
-    });
+    $("#btn-empty-submit").addEventListener("click", enterPickMode);
 
     document.addEventListener("keydown", function (e) {
       if (e.key !== "Escape") return;
       if (!$("#hint-bar").hidden) { exitPickMode(); return; }
       if (!$("#panel").hidden) closePanel();
     });
-
-    document.addEventListener("tn:langchange", function () {
-      if (state.panelView === "detail" && state.selected) renderDetail(state.selected);
-      if (state.panelView === "submit" && state.pickPoint) {
-        var lat = state.pickPoint.lat, lng = state.pickPoint.lng;
-        $("#pick-info").textContent = i18n.t("submit.picked") + " · " + formatCoords(lat, lng);
-        if (!$("#submit-result").hidden) showSubmission(buildSubmission(readForm()));
-      }
-      applyLangButton();
-    });
-  }
-
-  function applyLangButton() {
-    var btn = $("#btn-lang");
-    if (!btn) return;
-    btn.textContent = i18n.t("lang.switch");
-    btn.setAttribute("aria-label", i18n.t("lang.aria"));
-    btn.setAttribute("lang", i18n.getLang() === "zh" ? "en" : "zh-CN");
-  }
-
-  /* ---------------- 首屏动效 ---------------- */
-
-  function startIntro() {
-    if (!cfg.ANIM.intro || prefersReducedMotion()) return;
-    document.body.classList.add("has-anim");
   }
 
   /* ---------------- 启动 ---------------- */
@@ -576,6 +672,7 @@
     mapApi.onPlaceClick(openDetail);
     mapApi.onPick(onPicked);
     mapApi.setPlaces(state.places);
+
     var m = mapApi.getMap();
     if (m) {
       m.on("click", function () {
@@ -584,22 +681,25 @@
         closePanel();
       });
     }
+    runIntro();
   }
 
   function boot() {
-    i18n.init();
+    T.apply();
     bindUI();
-    applyLangButton();
-    startIntro();
     loadPlaces();
 
     document.addEventListener("leaflet:ready", onLeafletReady);
     if (window.L) onLeafletReady();
 
-    // 万一 Leaflet 一直没就绪，至少让提示出现
+    // 地图库一直不就绪时也别把品牌页永远挂着
     setTimeout(function () {
-      if (!mapInited) console.warn("[旅人笔记] 地图库尚未就绪");
-    }, MAP_READY_TIMEOUT);
+      if (!mapInited) {
+        var intro = $("#intro");
+        if (intro) intro.hidden = true;
+        document.body.classList.remove("is-intro");
+      }
+    }, 6000);
   }
 
   if (document.readyState === "loading") {

@@ -1,4 +1,4 @@
-﻿# 旅人笔记 · 一键入库
+# HhiCc地图 · 一键入库
 # ------------------------------------------------------------
 # 在入库工作台（admin.html）改完、点「下载 places.json」之后运行本脚本：
 #   powershell -NoProfile -ExecutionPolicy Bypass -File tools\publish-places.ps1

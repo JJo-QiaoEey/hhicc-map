@@ -1,5 +1,5 @@
 /* ============================================================
-   旅人笔记 · 地图底层
+   HhiCc地图 · 地图底层
    ------------------------------------------------------------
    职责：底图（天地图 / 占位底图，含快速失败回退）、省名文字层、
         地点标记、选点模式、瓦片预取、视野控制。
@@ -101,7 +101,7 @@ window.TN.mapApi = (function () {
     rememberBase("amap");
     renderPlaces();
     map.fire("tn:basechange", { fallback: true, reason: reason });
-    console.warn("[旅人笔记] 天地图瓦片不可用（" + reason + "），已切换公开占位底图，并在 30 分钟内记住该状态。");
+    console.warn("[HhiCc地图] 天地图瓦片不可用（" + reason + "），已切换公开占位底图，并在 30 分钟内记住该状态。");
   }
 
   function onTileError() {
@@ -208,6 +208,14 @@ window.TN.mapApi = (function () {
         if (ev && ev.originalEvent) L.DomEvent.stopPropagation(ev);
         if (placeClickHandler) placeClickHandler(place);
       });
+      if (place.name) {
+        marker.bindTooltip(place.name, {
+          direction: "top",
+          offset: [0, -10],
+          opacity: 1,
+          className: "tn-tip"
+        });
+      }
       marker.addTo(placesLayer);
     });
     map.fire("tn:placesrendered", { count: places.length });
@@ -375,7 +383,7 @@ window.TN.mapApi = (function () {
       usingFallback = true;
     } else if (recalled === "amap") {
       usingFallback = true;
-      console.info("[旅人笔记] 30 分钟内天地图曾不可用，本次直接用占位底图。加 ?base=tdt 可强制重试。");
+      console.info("[HhiCc地图] 30 分钟内天地图曾不可用，本次直接用占位底图。加 ?base=tdt 可强制重试。");
     }
 
     addBaseLayers();

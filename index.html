@@ -1,45 +1,50 @@
-<!DOCTYPE html>
-<html lang="zh-CN" data-lang="zh">
+﻿<!DOCTYPE html>
+<html lang="zh-CN">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#f7f7f5">
-<meta name="description" content="旅人笔记 · 收集小众旅行坐标与攻略的地图">
-<title>旅人笔记</title>
+<meta name="description" content="HhiCc地图 · 小众旅行坐标与小红书笔记">
+<title>HhiCc地图</title>
 
 <!-- 提前建连：地图库 CDN 与瓦片服务器 -->
 <link rel="preconnect" href="https://unpkg.com" crossorigin>
 <link rel="preconnect" href="https://t0.tianditu.gov.cn" crossorigin>
 <link rel="dns-prefetch" href="https://t1.tianditu.gov.cn">
-<link rel="dns-prefetch" href="https://t2.tianditu.gov.cn">
 
 <!-- Leaflet（开源，CDN 引入）。主源 unpkg，失败时自动降级到 jsDelivr / cdnjs -->
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
       integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
 <link rel="stylesheet" href="assets/style.css">
 </head>
-<body>
+<body class="is-intro">
+
+<!-- 入场：极简品牌页 → 揭开地图 -->
+<div class="intro" id="intro" aria-hidden="true">
+  <div class="intro__inner">
+    <div class="intro__brand"><span class="brand-mark">HhiCc</span><span class="brand-cn">地图</span></div>
+    <div class="intro__tagline" data-i18n="intro.tagline">小众旅行坐标</div>
+    <div class="intro__line"></div>
+  </div>
+</div>
 
 <header class="topbar">
-  <h1 class="brand" data-i18n="brand">旅人笔记</h1>
+  <h1 class="brand"><span class="brand-mark">HhiCc</span><span class="brand-cn">地图</span></h1>
   <div class="topbar__tools">
-    <button type="button" class="btn btn--ghost" id="btn-submit" data-i18n="action.submit">投稿</button>
-    <button type="button" class="btn btn--ghost btn--lang" id="btn-lang"
-            data-i18n="lang.switch" data-i18n-aria="lang.aria">EN</button>
+    <button type="button" class="btn btn--ghost" id="btn-browse" data-i18n="action.browse">浏览</button>
+    <button type="button" class="btn" id="btn-submit" data-i18n="action.submit">投稿</button>
   </div>
 </header>
 
 <main class="stage">
   <div id="map" role="application" data-i18n-aria="map.aria"></div>
 
-  <!-- 选点模式提示 -->
   <div class="hint-bar" id="hint-bar" hidden>
     <span class="hint-bar__text" data-i18n="hint.pick"></span>
     <span class="hint-bar__esc" data-i18n="hint.esc"></span>
     <button type="button" class="btn btn--ghost btn--sm" id="btn-pick-cancel" data-i18n="action.cancel">取消</button>
   </div>
 
-  <!-- 空状态 -->
   <div class="empty-badge" id="empty-badge" hidden>
     <button type="button" class="empty-badge__btn" id="btn-empty-submit" data-i18n="empty.badge">暂无条目</button>
   </div>
@@ -47,99 +52,118 @@
   <div class="scrim" id="scrim" hidden></div>
 </main>
 
-<!-- 详情 / 投稿 面板（放在 main 之外，避免被地图容器的层叠上下文压住） -->
+<!-- 面板：详情 / 浏览 / 投稿 -->
 <aside class="panel" id="panel" hidden role="dialog" aria-modal="false">
-    <button type="button" class="panel__close" id="panel-close" aria-label="关闭" data-i18n-aria="action.close">×</button>
+  <button type="button" class="panel__close" id="panel-close" aria-label="关闭" data-i18n-aria="action.close">×</button>
 
-    <!-- 详情 -->
-    <section class="view" id="view-detail">
-      <h2 class="view__title" id="d-name"></h2>
-      <p class="view__sub" id="d-name-en"></p>
+  <!-- 详情 -->
+  <section class="view" id="view-detail">
+    <h2 class="view__title" id="d-name"></h2>
+    <p class="view__sub" id="d-name-en"></p>
 
-      <dl class="meta">
-        <div class="meta__row" id="d-region-row">
-          <dt data-i18n="detail.region">地区</dt>
-          <dd id="d-region"></dd>
-        </div>
-        <div class="meta__row">
-          <dt data-i18n="detail.coords">坐标</dt>
-          <dd><button type="button" class="coord" id="d-coords" data-i18n-aria="detail.coordTip"></button></dd>
-        </div>
-        <div class="meta__row" id="d-tags-row">
-          <dt data-i18n="detail.tags">标签</dt>
-          <dd><span class="chips" id="d-tags"></span></dd>
-        </div>
-        <div class="meta__row" id="d-source-row">
-          <dt data-i18n="detail.source">投稿人</dt>
-          <dd id="d-source"></dd>
-        </div>
-      </dl>
-
-      <p class="desc" id="d-desc"></p>
-
-      <div class="view__actions">
-        <button type="button" class="btn btn--sm" id="d-locate" data-i18n="detail.locate">定位到这里</button>
-        <a class="btn btn--ghost btn--sm" id="d-navi" target="_blank" rel="noopener" data-i18n="detail.navi">在高德地图中打开</a>
+    <dl class="meta">
+      <div class="meta__row" id="d-region-row">
+        <dt data-i18n="detail.region">地区</dt>
+        <dd id="d-region"></dd>
       </div>
-    </section>
+      <div class="meta__row">
+        <dt data-i18n="detail.coords">坐标</dt>
+        <dd><button type="button" class="coord" id="d-coords" data-i18n-aria="detail.coordTip"></button></dd>
+      </div>
+      <div class="meta__row" id="d-tags-row">
+        <dt data-i18n="detail.tags">标签</dt>
+        <dd><span class="chips" id="d-tags"></span></dd>
+      </div>
+      <div class="meta__row" id="d-source-row">
+        <dt data-i18n="detail.source">投稿人</dt>
+        <dd id="d-source"></dd>
+      </div>
+    </dl>
 
-    <!-- 投稿 -->
-    <section class="view" id="view-submit" hidden>
-      <h2 class="view__title" data-i18n="submit.title">投稿一个地点</h2>
-      <p class="view__sub" data-i18n="submit.subtitle"></p>
+    <p class="desc" id="d-desc"></p>
+    <p class="desc desc--en" id="d-desc-en"></p>
 
-      <p class="pick-info" id="pick-info"></p>
-      <button type="button" class="btn btn--ghost btn--sm" id="btn-repick" data-i18n="submit.repick">重新选点</button>
+    <div class="view__actions">
+      <a class="btn" id="d-xhs" target="_blank" rel="noopener" data-i18n="detail.xhs">看小红书笔记</a>
+      <button type="button" class="btn btn--ghost btn--sm" id="d-locate" data-i18n="detail.locate">定位到这里</button>
+      <a class="btn btn--ghost btn--sm" id="d-navi" target="_blank" rel="noopener" data-i18n="detail.navi">在高德地图中打开</a>
+    </div>
+  </section>
 
-      <div id="submit-stage">
+  <!-- 浏览 -->
+  <section class="view" id="view-browse" hidden>
+    <h2 class="view__title" data-i18n="browse.title">浏览地点</h2>
+    <p class="view__sub" data-i18n="browse.subtitle"></p>
+    <input class="browse__search" id="browse-search" type="search" autocomplete="off" data-i18n-ph="browse.searchPh">
+    <div class="browse__tags" id="browse-tags"></div>
+    <p class="browse__count" id="browse-count"></p>
+    <ul class="browse__list" id="browse-list"></ul>
+    <p class="browse__empty" id="browse-empty" hidden data-i18n="browse.empty"></p>
+  </section>
+
+  <!-- 投稿 -->
+  <section class="view" id="view-submit" hidden>
+    <h2 class="view__title" data-i18n="submit.title">投稿一个地点</h2>
+    <p class="view__sub" data-i18n="submit.subtitle"></p>
+
+    <p class="pick-info" id="pick-info"></p>
+    <button type="button" class="btn btn--ghost btn--sm" id="btn-repick" data-i18n="submit.repick">重新选点</button>
+
+    <div id="submit-stage">
+      <label class="field">
+        <span class="field__label" data-i18n="submit.name">地点名称</span>
+        <input id="f-name" type="text" maxlength="60" autocomplete="off" data-i18n-ph="submit.namePh">
+      </label>
+
+      <label class="field">
+        <span class="field__label" data-i18n="submit.desc">简单描述</span>
+        <textarea id="f-desc" rows="4" maxlength="1500" data-i18n-ph="submit.descPh"></textarea>
+      </label>
+
+      <label class="field">
+        <span class="field__label" data-i18n="submit.xhs">小红书笔记链接</span>
+        <input id="f-xhs" type="url" maxlength="300" autocomplete="off" data-i18n-ph="submit.xhsPh">
+      </label>
+
+      <div class="field field--pair">
         <label class="field">
-          <span class="field__label" data-i18n="submit.name">地点名称</span>
-          <input id="f-name" type="text" maxlength="60" autocomplete="off" data-i18n-ph="submit.namePh">
-        </label>
-
-        <label class="field">
-          <span class="field__label" data-i18n="submit.desc">旅行信息</span>
-          <textarea id="f-desc" rows="5" maxlength="1500" data-i18n-ph="submit.descPh"></textarea>
-        </label>
-
-        <label class="field">
-          <span class="field__label" data-i18n="submit.region">地区（选填）</span>
+          <span class="field__label" data-i18n="submit.region">地区</span>
           <input id="f-region" type="text" maxlength="40" autocomplete="off" data-i18n-ph="submit.regionPh">
         </label>
-
         <label class="field">
-          <span class="field__label" data-i18n="submit.contact">联系方式（选填）</span>
+          <span class="field__label" data-i18n="submit.contact">联系方式</span>
           <input id="f-contact" type="text" maxlength="80" autocomplete="off" data-i18n-ph="submit.contactPh">
         </label>
-
-        <details class="field field--en">
-          <summary data-i18n="submit.enToggle">补充英文（选填）</summary>
-          <label class="field">
-            <span class="field__label" data-i18n="submit.enName">English name</span>
-            <input id="f-name-en" type="text" maxlength="60" autocomplete="off">
-          </label>
-          <label class="field">
-            <span class="field__label" data-i18n="submit.enDesc">English description</span>
-            <textarea id="f-desc-en" rows="3" maxlength="1500"></textarea>
-          </label>
-        </details>
-
-        <input type="hidden" id="f-lat">
-        <input type="hidden" id="f-lng">
-
-        <p class="form-msg" id="submit-form-msg" hidden></p>
-        <button type="button" class="btn btn--block" id="btn-generate" disabled data-i18n="submit.generate">生成投稿内容</button>
       </div>
 
-      <div id="submit-result" hidden>
-        <p class="view__note" id="submit-result-note"></p>
-        <div class="channels" id="submit-channels"></div>
-        <p class="form-msg" id="submit-channel-msg" hidden></p>
-        <pre class="payload" id="submit-payload"></pre>
-        <button type="button" class="btn btn--ghost btn--block" id="btn-back-form" data-i18n="action.back">返回修改</button>
-      </div>
-    </section>
-  </aside>
+      <details class="field field--en">
+        <summary data-i18n="submit.enToggle">补充英文（选填）</summary>
+        <label class="field">
+          <span class="field__label" data-i18n="submit.enName">English name</span>
+          <input id="f-name-en" type="text" maxlength="60" autocomplete="off">
+        </label>
+        <label class="field">
+          <span class="field__label" data-i18n="submit.enDesc">English note</span>
+          <textarea id="f-desc-en" rows="2" maxlength="1500"></textarea>
+        </label>
+      </details>
+
+      <input type="hidden" id="f-lat">
+      <input type="hidden" id="f-lng">
+
+      <p class="form-msg" id="submit-form-msg" hidden></p>
+      <button type="button" class="btn btn--block" id="btn-generate" disabled data-i18n="submit.generate">生成投稿内容</button>
+    </div>
+
+    <div id="submit-result" hidden>
+      <p class="view__note" id="submit-result-note"></p>
+      <div class="channels" id="submit-channels"></div>
+      <p class="form-msg" id="submit-channel-msg" hidden></p>
+      <pre class="payload" id="submit-payload"></pre>
+      <button type="button" class="btn btn--ghost btn--block" id="btn-back-form" data-i18n="action.back">返回修改</button>
+    </div>
+  </section>
+</aside>
 
 <noscript>
   <p class="noscript">需要启用 JavaScript 才能显示地图。</p>
@@ -159,6 +183,7 @@
     function fail() {
       var el = document.getElementById("map");
       if (el) el.textContent = "地图库加载失败，请检查网络后刷新。";
+      document.body.classList.remove("is-intro");
     }
     function loadNext() {
       if (i >= sources.length) { fail(); return; }
