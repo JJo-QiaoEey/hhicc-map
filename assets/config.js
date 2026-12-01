@@ -18,9 +18,9 @@ window.TN.config = {
   TIANDITU_SK: "c6c93bf4954bf284ba791e4f58c90d11",
 
   // 底图淡化程度 0.3 ~ 0.5（越小越素；0.42 比之前更清楚一点，看着不费眼）
-  TILE_OPACITY: 0.42,
+  TILE_OPACITY: 0.52,
   // 地名注记层透明度（比底图实一点，省名/城市名才看得清）
-  LABEL_OPACITY: 0.72,
+  LABEL_OPACITY: 0.8,
 
   /* ---------- 三种底图（天地图） ----------
      矢量：官方矢量图，淡淡一层，最"纸感"
@@ -30,7 +30,7 @@ window.TN.config = {
     vector: {
       label: "map.base.vector",
       base: "vec", labelLayer: "cva",
-      opacity: 0.42, labelOpacity: 0.72
+      opacity: 0.52, labelOpacity: 0.8
     },
     imagery: {
       label: "map.base.imagery",

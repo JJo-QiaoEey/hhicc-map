@@ -23,6 +23,7 @@ window.TN.text = (function () {
     "map.base.imagery": ["影像", "Satellite"],
     "map.base.terrain": ["地形", "Terrain"],
     "map.base.aria": ["切换底图", "Switch base map"],
+    "map.base.notice": ["底图异常，点上排按钮可重试", "Base map issue — tap a button above to retry"],
 
     /* 通用动作 */
     "action.submit": ["投稿", "Submit"],

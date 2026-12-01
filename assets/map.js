@@ -15,12 +15,15 @@ window.TN.mapApi = (function () {
   var geo = window.TN.geo;
   var base = window.TN.base;
   var BASE_MEMORY_KEY = "tn.base";
-  var BASE_MEMORY_TTL = 30 * 60 * 1000; // 30 分钟内记住"天地图不可用"
+  var BASE_MEMORY_TTL = 3 * 60 * 1000; // 只记 3 分钟，避免"一次抖动半小时都回不来"
 
   var map = null;
   var baseLayers = [];
   var usingFallback = false;
   var tileErrors = 0;
+  var tileLoads = 0;
+  var errorWindow = [];
+  var probeTimer = null;
   var BASE_TYPE_KEY = "tn.baseType";
   var baseType = (cfg.DEFAULT_BASE || "vector");
 
@@ -69,6 +72,7 @@ window.TN.mapApi = (function () {
     var layers = base.layersFor(baseType, usingFallback);
     layers.forEach(function (layer) {
       layer.on("tileerror", onTileError);
+      layer.on("tileload", onTileLoad);
       baseLayers.push(layer.addTo(map));
     });
     document.body.setAttribute("data-base", usingFallback ? "fallback" : baseType);
@@ -83,10 +87,16 @@ window.TN.mapApi = (function () {
   }
 
   function setBaseType(type) {
-    if (!(cfg.BASES || {})[type] || type === baseType) return;
+    if (!(cfg.BASES || {})[type]) return;
     baseType = type;
     try { localStorage.setItem(BASE_TYPE_KEY, type); } catch (e) {}
-    tileErrors = 0;
+    // 回退状态下点任意底图 = 重试天地图
+    if (usingFallback) {
+      usingFallback = false;
+      forgetBase();
+      clearInterval(probeTimer);
+    }
+    tileErrors = 0; tileLoads = 0; errorWindow = [];
     addBaseLayers();
     if (map) map.fire("tn:basechange", { baseType: baseType, fallback: usingFallback });
   }
@@ -95,6 +105,10 @@ window.TN.mapApi = (function () {
     try {
       sessionStorage.setItem(BASE_MEMORY_KEY, JSON.stringify({ base: value, at: Date.now() }));
     } catch (e) {}
+  }
+
+  function forgetBase() {
+    try { sessionStorage.removeItem(BASE_MEMORY_KEY); } catch (e) {}
   }
 
   function recalledBase() {
@@ -117,16 +131,59 @@ window.TN.mapApi = (function () {
     usingFallback = true;
     addBaseLayers();
     rememberBase("amap");
+    startProbe();
     renderPlaces();
     map.fire("tn:basechange", { fallback: true, reason: reason });
     console.warn("[HhiCc地图] 天地图瓦片不可用（" + reason + "），已切换公开占位底图，并在 30 分钟内记住该状态。");
   }
 
+  function onTileLoad() {
+    tileLoads++;
+  }
+
+  // 只有"短时间内大量瓦片同时失败"才认定底图挂了。
+  // 零星失败（某级瞬时超时、某块区域没瓦片）只是该处留背景，不该把整张底图换掉。
   function onTileError() {
     if (usingFallback) return;
+    var now = Date.now();
+    errorWindow.push(now);
+    errorWindow = errorWindow.filter(function (t) { return now - t < 8000; });
     tileErrors++;
-    // 前 3 张就失败说明不是偶发网络抖动，立刻回退，不让用户干等
-    if (tileErrors >= 3) switchToFallback("tile-error x" + tileErrors);
+    var total = tileErrors + tileLoads;
+    var ratio = total > 0 ? tileErrors / total : 0;
+    if (errorWindow.length >= 10 && ratio > 0.6) {
+      switchToFallback("burst " + errorWindow.length + " errors, ratio " + ratio.toFixed(2));
+    }
+  }
+
+  // 回退后每 20 秒探一次天地图，通了就自动切回来
+  function startProbe() {
+    clearInterval(probeTimer);
+    probeTimer = setInterval(probePrimary, 20000);
+  }
+
+  function probePrimary() {
+    if (!usingFallback) { clearInterval(probeTimer); return; }
+    var img = new Image();
+    var url = base.tiandituUrl("vec")
+      .replace("{s}", "0").replace("{z}", "4")
+      .replace("{x}", "13").replace("{y}", "6");
+    img.onload = function () {
+      clearInterval(probeTimer);
+      restorePrimary();
+    };
+    img.src = url;
+  }
+
+  function restorePrimary() {
+    if (!usingFallback) return;
+    usingFallback = false;
+    forgetBase();
+    tileErrors = 0; tileLoads = 0; errorWindow = [];
+    addBaseLayers();
+    renderPlaces();
+    map.fire("tn:basechange", { fallback: false });
+    console.info("[HhiCc地图] 天地图已恢复，自动切回。");
   }
 
   /* ---------------- 省名层 ---------------- */
@@ -313,7 +370,7 @@ window.TN.mapApi = (function () {
 
   function prefetchNext() {
     if (!map || !cfg.PERF.prefetch) return;
-    var layer = baseLayers[baseLayers.length - 1];
+    var layer = baseLayers[0];
     if (!layer || !layer._url) return;
 
     var z = Math.round(map.getZoom()) + 1;
@@ -452,6 +509,7 @@ window.TN.mapApi = (function () {
     getMap: function () { return map; },
     isFallback: function () { return usingFallback; },
     getBaseType: function () { return baseType; },
+    retryPrimary: function () { if (usingFallback) { setBaseType(baseType); } },
     setBaseType: setBaseType,
     setPlaces: setPlaces,
     getPlaces: function () { return places; },

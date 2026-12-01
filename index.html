@@ -21,6 +21,13 @@
 
 <!-- 入场：极简品牌页 → 揭开地图 -->
 <div class="intro" id="intro" aria-hidden="true">
+  <div class="intro__grid" aria-hidden="true">
+    <span class="intro__v"></span>
+    <span class="intro__v"></span>
+    <span class="intro__h"></span>
+    <span class="intro__h"></span>
+    <span class="intro__dot"></span>
+  </div>
   <div class="intro__inner">
     <div class="intro__brand"><span class="brand-mark">HhiCc</span><span class="brand-cn">地图</span></div>
     <blockquote class="intro__quote">Not all those who wander are lost.</blockquote>
@@ -46,6 +53,7 @@
     <button type="button" class="base-switch__btn" data-base="imagery" data-i18n="map.base.imagery">影像</button>
     <button type="button" class="base-switch__btn" data-base="terrain" data-i18n="map.base.terrain">地形</button>
   </div>
+  <p class="base-notice" id="base-notice" hidden data-i18n="map.base.notice"></p>
 
   <div class="hint-bar" id="hint-bar" hidden>
     <span class="hint-bar__text" data-i18n="hint.pick"></span>

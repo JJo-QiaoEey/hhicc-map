@@ -6,16 +6,23 @@
 
 :root {
   /* 暖象牙纸 + 近黑墨 + 铜赭：偏杂志/地图册的质感，比原来的冷灰绿更沉 */
-  --paper: #f1eee7;
-  --paper-raise: #fbf9f4;
-  --paper-glass: rgba(241, 238, 231, 0.82);
-  --ink: #1b1d19;
-  --ink-soft: #5c5f55;
-  --ink-faint: #8b8e82;
-  --line: rgba(27, 29, 25, 0.09);
-  --line-strong: rgba(27, 29, 25, 0.17);
-  --accent: #96603a;
-  --accent-soft: rgba(150, 96, 58, 0.13);
+  --paper: #ece9e0;
+  --paper-raise: #f7f4ec;
+  --paper-glass: rgba(236, 233, 224, 0.82);
+  --ink: #14170f;
+  --ink-soft: #4e5247;
+  --ink-faint: #8a8d7e;
+  --line: rgba(20, 23, 15, 0.10);
+  --line-strong: rgba(20, 23, 15, 0.20);
+  /* 强调色：香槟铜（替代原来的陶土橙，更"金属"） */
+  --accent: #a8823f;
+  --accent-soft: rgba(168, 130, 63, 0.15);
+  /* 深色装饰面：顶栏 / 开屏 / 玻璃控件 */
+  --chrome: #11140f;
+  --chrome-ink: #f3f0e7;
+  --chrome-soft: rgba(243, 240, 231, 0.58);
+  --brass: #b8925a;
+  --brass-soft: rgba(184, 146, 90, 0.16);
   --bar-h: 56px;
   --panel-w: 380px;
   --radius: 10px;
@@ -1105,6 +1112,203 @@ body.is-revealing .empty-badge { animation: fade-down 700ms 560ms both; }
   }
   .base-switch__btn { padding: 3px 8px; font-size: 11px; }
   .base-switch__btn .en { display: none; }
+}
+/* ============================================================
+   深色顶栏 / 开屏（v6 高级感）：深墨绿黑 + 暖石纸 + 香槟铜
+   ============================================================ */
+.topbar {
+  background: var(--chrome);
+  border-bottom: 1px solid rgba(243, 240, 231, 0.10);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  box-shadow: 0 1px 0 rgba(0, 0, 0, 0.18);
+}
+
+.topbar .brand-mark { color: var(--chrome-ink); }
+.topbar .brand-cn { color: var(--chrome-soft); }
+
+.topbar .btn {
+  background: var(--brass);
+  color: #17190f;
+  border-color: transparent;
+  font-weight: 500;
+}
+
+.topbar .btn:hover { background: #c9a672; }
+
+.topbar .btn--ghost {
+  background: rgba(243, 240, 231, 0.06);
+  color: var(--chrome-ink);
+  border-color: rgba(243, 240, 231, 0.22);
+}
+
+.topbar .btn--ghost:hover {
+  background: rgba(243, 240, 231, 0.14);
+  border-color: rgba(243, 240, 231, 0.34);
+}
+
+/* 面板里的按钮仍用浅底方案 */
+.panel .btn { background: var(--ink); color: var(--paper-raise); }
+.panel .btn:hover { background: #262a20; }
+.panel .btn--ghost { background: transparent; color: var(--ink); border-color: var(--line-strong); }
+.panel .btn--ghost:hover { background: rgba(20, 23, 15, 0.05); }
+
+/* 底图切换：深色玻璃胶囊，压在浅色地图上更有质感 */
+.base-switch {
+  background: rgba(17, 20, 15, 0.88);
+  border: 1px solid rgba(243, 240, 231, 0.16);
+  box-shadow: 0 6px 22px rgba(12, 14, 10, 0.22);
+}
+
+.base-switch__btn { color: rgba(243, 240, 231, 0.66); }
+.base-switch__btn:hover { background: rgba(243, 240, 231, 0.12); color: var(--chrome-ink); }
+
+.base-switch__btn.is-active {
+  background: var(--brass);
+  color: #17190f;
+}
+
+.base-switch__btn.is-active .en { opacity: 0.55; }
+
+.base-switch.is-fallback { border-color: rgba(184, 146, 90, 0.9); }
+
+.base-notice {
+  position: fixed;
+  top: calc(var(--bar-h) + env(safe-area-inset-top, 0px) + 48px);
+  right: 12px;
+  z-index: 1049;
+  margin: 0;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(17, 20, 15, 0.86);
+  color: var(--brass);
+  font-size: 11px;
+  letter-spacing: 0.02em;
+  pointer-events: none;
+}
+
+/* 选点提示条 / 空状态：深色玻璃 */
+.hint-bar {
+  background: rgba(17, 20, 15, 0.9);
+  border-color: rgba(243, 240, 231, 0.16);
+  color: var(--chrome-ink);
+}
+
+.hint-bar__esc { color: rgba(243, 240, 231, 0.45); }
+
+.hint-bar .btn--ghost {
+  background: rgba(243, 240, 231, 0.1);
+  color: var(--chrome-ink);
+  border-color: rgba(243, 240, 231, 0.24);
+}
+
+.hint-bar .btn--ghost:hover { background: rgba(243, 240, 231, 0.2); }
+
+.empty-badge__btn {
+  background: rgba(17, 20, 15, 0.82);
+  color: rgba(243, 240, 231, 0.82);
+  border-color: rgba(243, 240, 231, 0.18);
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+}
+
+.empty-badge__btn:hover { background: rgba(17, 20, 15, 0.94); color: var(--chrome-ink); }
+
+/* 开屏：深色 + 经纬细线网格 */
+.intro {
+  background: var(--chrome);
+}
+
+.intro__grid {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.intro__v,
+.intro__h {
+  position: absolute;
+  background-image: linear-gradient(180deg, transparent, rgba(184, 146, 90, 0.42), transparent);
+  opacity: 0;
+  animation: intro-line-v 1.5s cubic-bezier(0.22, 0.61, 0.36, 1) both;
+}
+
+.intro__h {
+  background-image: linear-gradient(90deg, transparent, rgba(184, 146, 90, 0.36), transparent);
+  animation-name: intro-line-h;
+}
+
+.intro__v { top: 0; bottom: 0; width: 1px; transform: scaleY(0); }
+.intro__h { left: 0; right: 0; height: 1px; transform: scaleX(0); }
+
+.intro__v:nth-child(1) { left: 38%; animation-delay: 0.05s; }
+.intro__v:nth-child(2) { left: 62%; animation-delay: 0.16s; }
+.intro__h:nth-child(3) { top: 41%; animation-delay: 0.10s; }
+.intro__h:nth-child(4) { top: 59%; animation-delay: 0.22s; }
+
+.intro__dot {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 5px;
+  height: 5px;
+  margin: -2.5px 0 0 -2.5px;
+  border-radius: 50%;
+  background: var(--brass);
+  opacity: 0;
+  animation: intro-dot 0.9s ease 0.5s both;
+}
+
+.intro__inner { position: relative; z-index: 1; }
+
+.intro__brand .brand-mark {
+  color: var(--chrome-ink);
+  text-shadow: 0 0 26px rgba(184, 146, 90, 0.28);
+}
+
+.intro__brand .brand-cn { color: rgba(243, 240, 231, 0.52); }
+
+.intro__quote {
+  color: rgba(243, 240, 231, 0.72);
+  animation: intro-rise 1s cubic-bezier(0.2, 0.7, 0.2, 1) 0.55s both;
+}
+
+.intro__quote-by {
+  color: var(--brass);
+  animation: intro-rise 1s cubic-bezier(0.2, 0.7, 0.2, 1) 0.8s both;
+}
+
+.intro__brand {
+  animation: intro-brand 1.2s cubic-bezier(0.2, 0.7, 0.2, 1) 0.15s both;
+}
+
+.intro__line { display: none; }
+
+.intro__inner::after {
+  content: "";
+  display: block;
+  width: 0;
+  height: 1px;
+  margin: 26px auto 0;
+  background: rgba(184, 146, 90, 0.55);
+  animation: intro-rule 1.4s cubic-bezier(0.2, 0.7, 0.2, 1) 0.95s forwards;
+}
+
+/* 揭幕：网格先收起，再淡出 */
+body.is-revealing .intro__grid { opacity: 0; transition: opacity 0.5s ease; }
+body.is-revealing .intro { transition: opacity 0.85s cubic-bezier(0.4, 0, 0.2, 1) 0.35s, visibility 0.85s 0.35s; }
+
+@keyframes intro-line-v { from { opacity: 0; transform: scaleY(0); } to { opacity: 1; transform: scaleY(1); } }
+@keyframes intro-line-h { from { opacity: 0; transform: scaleX(0); } to { opacity: 1; transform: scaleX(1); } }
+@keyframes intro-dot { from { opacity: 0; transform: scale(0.4); } to { opacity: 1; transform: scale(1); } }
+@keyframes intro-brand { from { opacity: 0; letter-spacing: 0.3em; transform: translateY(8px); } to { opacity: 1; letter-spacing: 0.02em; transform: none; } }
+@keyframes intro-rule { to { width: min(140px, 34vw); } }
+
+/* 地图素材在深色顶栏下更暖一点 */
+body[data-base="vector"] .leaflet-tile-pane,
+body[data-base="fallback"] .leaflet-tile-pane {
+  filter: saturate(0.34) sepia(0.08) contrast(1.03) brightness(1.01);
 }
 /* 尊重系统「减少动态效果」 */
 @media (prefers-reduced-motion: reduce) {

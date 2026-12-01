@@ -90,7 +90,7 @@
       setTimeout(function () {
         document.body.classList.remove("is-revealing");
         if (intro) intro.hidden = true;
-      }, 1600);
+      }, 1800);
     }
 
     if (reduceMotion) {
@@ -101,10 +101,10 @@
 
     if (map) {
       // 首次瓦片铺满后再揭幕（最多等 1.2s，不让用户等网络）
-      map.once("load", function () { setTimeout(reveal, 120); });
-      setTimeout(reveal, 1200);
+      map.once("load", function () { setTimeout(reveal, 260); });
+      setTimeout(reveal, 2200);
     } else {
-      setTimeout(reveal, 500);
+      setTimeout(reveal, 700);
     }
   }
 
@@ -286,7 +286,10 @@
     if (!box) return;
     var fallback = mapApi.isFallback();
     var current = mapApi.getBaseType ? mapApi.getBaseType() : "vector";
-    box.hidden = !!fallback || !!state.panelView;
+    box.hidden = !!state.panelView;
+    box.classList.toggle("is-fallback", !!fallback);
+    var notice = document.getElementById("base-notice");
+    if (notice) notice.hidden = !fallback || !!state.panelView;
     Array.prototype.forEach.call(box.querySelectorAll("[data-base]"), function (btn) {
       btn.classList.toggle("is-active", btn.getAttribute("data-base") === current);
     });

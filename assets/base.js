@@ -73,11 +73,19 @@ window.TN.base = (function () {
   function layersFor(type, fallback) {
     if (fallback) return [placeholderLayer(cfg.TILE_OPACITY)];
     var c = baseConfig(type);
+    // 影像/地形瓦片更重：少留几圈、等缩放停下来再批量取，避免"边缩放边抢带宽"导致超时
+    var heavy = (type === "imagery" || type === "terrain");
+    var extra = heavy
+      ? { keepBuffer: 3, updateWhenIdle: true, errorTileUrl: TRANSPARENT_TILE }
+      : { errorTileUrl: TRANSPARENT_TILE };
     return [
-      tiandituLayer(c.base, c.opacity),
-      tiandituLayer(c.labelLayer, c.labelOpacity)
+      tiandituLayer(c.base, c.opacity, extra),
+      tiandituLayer(c.labelLayer, c.labelOpacity, extra)
     ];
   }
+
+  // 1x1 透明像素：某块瓦片确实缺失时就留背景色，而不是破图图标
+  var TRANSPARENT_TILE = "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7";
 
   // 给任意地图挂底图（默认矢量），带"3 张失败即回退"的快速失败逻辑。
   // 入库工作台用这个；主站走 map.js 自己的底图类型切换。
