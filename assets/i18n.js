@@ -1,4 +1,4 @@
-﻿/* ============================================================
+/* ============================================================
    HhiCc地图 · 文案（中英同屏，不做语言切换）
    ------------------------------------------------------------
    每条文案是 [中文, English] 一对：
@@ -17,7 +17,12 @@ window.TN.text = (function () {
   var dict = {
     /* 品牌 */
     "brand": ["HhiCc地图", "HhiCc Map"],
-    "intro.tagline": ["小众旅行坐标", "Lesser-known travel spots"],
+
+    /* 底图切换 */
+    "map.base.vector": ["矢量", "Vector"],
+    "map.base.imagery": ["影像", "Satellite"],
+    "map.base.terrain": ["地形", "Terrain"],
+    "map.base.aria": ["切换底图", "Switch base map"],
 
     /* 通用动作 */
     "action.submit": ["投稿", "Submit"],
@@ -69,6 +74,8 @@ window.TN.text = (function () {
                      "https://www.xiaohongshu.com/… or a xhslink.com short link"],
     "submit.region": ["地区", "Region"],
     "submit.regionPh": ["省 / 市 / 县", "Province / city / county"],
+    "submit.tags": ["标签", "Tags"],
+    "submit.tagsHint": ["最多选 3 个，方便以后按标签筛选", "Pick up to 3 — used for filtering"],
     "submit.contact": ["联系方式", "Contact"],
     "submit.contactPh": ["邮箱或微信，仅站长可见", "Email or WeChat — seen only by the owner"],
     "submit.enToggle": ["补充英文（选填）", "Add English (optional)"],
@@ -134,7 +141,7 @@ window.TN.text = (function () {
     }
 
     document.documentElement.setAttribute("lang", "zh-CN");
-    document.title = pair("brand")[0] + " · " + pair("intro.tagline")[0];
+    document.title = pair("brand")[0];
   }
 
   return { pair: pair, plain: plain, html: html, apply: apply };

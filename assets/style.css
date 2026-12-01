@@ -5,19 +5,21 @@
    ============================================================ */
 
 :root {
-  --paper: #f7f7f5;
-  --paper-raise: #fdfdfb;
-  --ink: #33352f;
-  --ink-soft: #6f7268;
-  --ink-faint: #90948a;
-  --line: rgba(0, 0, 0, 0.08);
-  --line-strong: rgba(0, 0, 0, 0.16);
-  --accent: #5f7457;
-  --accent-soft: rgba(95, 116, 87, 0.12);
+  /* 暖象牙纸 + 近黑墨 + 铜赭：偏杂志/地图册的质感，比原来的冷灰绿更沉 */
+  --paper: #f1eee7;
+  --paper-raise: #fbf9f4;
+  --paper-glass: rgba(241, 238, 231, 0.82);
+  --ink: #1b1d19;
+  --ink-soft: #5c5f55;
+  --ink-faint: #8b8e82;
+  --line: rgba(27, 29, 25, 0.09);
+  --line-strong: rgba(27, 29, 25, 0.17);
+  --accent: #96603a;
+  --accent-soft: rgba(150, 96, 58, 0.13);
   --bar-h: 56px;
   --panel-w: 380px;
   --radius: 10px;
-  --shadow: 0 8px 30px rgba(32, 36, 28, 0.12);
+  --shadow: 0 12px 38px rgba(28, 28, 22, 0.14);
   --font: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB",
           "Microsoft YaHei", "Noto Sans SC", "Source Han Sans SC", sans-serif;
 }
@@ -66,9 +68,9 @@ button, input, textarea, select { font: inherit; color: inherit; }
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  background: rgba(247, 247, 245, 0.76);
-  -webkit-backdrop-filter: saturate(0.9) blur(6px);
-  backdrop-filter: saturate(0.9) blur(6px);
+  background: var(--paper-glass);
+  -webkit-backdrop-filter: saturate(1.05) blur(8px);
+  backdrop-filter: saturate(1.05) blur(8px);
   border-bottom: 1px solid var(--line);
   pointer-events: none;
 }
@@ -101,8 +103,8 @@ button, input, textarea, select { font: inherit; color: inherit; }
   padding: 0 14px;
   border: 1px solid transparent;
   border-radius: 8px;
-  background: #31352d;
-  color: #fdfdfb;
+  background: var(--ink);
+  color: var(--paper-raise);
   font-size: 13px;
   line-height: 1;
   letter-spacing: 0.02em;
@@ -112,7 +114,7 @@ button, input, textarea, select { font: inherit; color: inherit; }
               transform 0.12s ease, opacity 0.15s ease;
 }
 
-.btn:hover { background: #41463a; }
+.btn:hover { background: #2e3128; }
 .btn:active { transform: translateY(1px); }
 
 .btn--ghost {
@@ -121,7 +123,7 @@ button, input, textarea, select { font: inherit; color: inherit; }
   border-color: var(--line-strong);
 }
 
-.btn--ghost:hover { background: #fff; }
+.btn--ghost:hover { background: var(--paper-raise); }
 
 .btn--sm {
   height: 30px;
@@ -167,7 +169,22 @@ button, input, textarea, select { font: inherit; color: inherit; }
 }
 
 /* 底图低饱和（淡化靠图层自身的 opacity，避免双重叠加变得过白） */
-.leaflet-tile-pane { filter: saturate(0.5); }
+/* 底图色调按类型区分：矢量最"纸感"，影像保留更多色彩，地形介于两者之间 */
+body[data-base="vector"] .leaflet-tile-pane,
+body[data-base="fallback"] .leaflet-tile-pane { filter: saturate(0.38) contrast(1.04) brightness(1.01); }
+body[data-base="imagery"] .leaflet-tile-pane { filter: saturate(0.92) contrast(1.04); }
+body[data-base="terrain"] .leaflet-tile-pane { filter: saturate(0.5) contrast(1.03); }
+
+/* 影像底图偏暗：顶栏与版权条加不透明度，避免文字压在卫星图上发灰 */
+body[data-base="imagery"] .topbar { background: rgba(241, 238, 231, 0.95); }
+body[data-base="imagery"] .leaflet-control-attribution { background: rgba(241, 238, 231, 0.9) !important; }
+body[data-base="imagery"] .base-switch { background: rgba(241, 238, 231, 0.94); }
+
+/* 影像底图上的省名改成浅色 + 深色描边，才看得清 */
+body[data-base="imagery"] .province-label span {
+  color: #f4f1e9;
+  text-shadow: 0 0 4px rgba(12, 14, 10, 0.85), 0 1px 3px rgba(12, 14, 10, 0.9);
+}
 
 .leaflet-container {
   background: var(--paper);
@@ -187,7 +204,7 @@ body.is-picking .leaflet-container { cursor: crosshair; }
   line-height: 1;
   letter-spacing: 0.04em;
   color: #74786b;
-  text-shadow: 0 0 3px rgba(247, 247, 245, 0.95), 0 0 6px rgba(247, 247, 245, 0.8);
+  text-shadow: 0 0 3px rgba(241, 238, 231, 0.95), 0 0 7px rgba(241, 238, 231, 0.85);
   pointer-events: none;
   user-select: none;
 }
@@ -275,7 +292,7 @@ body.is-picking .leaflet-container { cursor: crosshair; }
 .leaflet-control-zoom a:hover { background: #fff !important; color: var(--ink) !important; }
 
 .leaflet-control-attribution {
-  background: rgba(247, 247, 245, 0.8) !important;
+  background: rgba(241, 238, 231, 0.85) !important;
   color: var(--ink-faint) !important;
   font-size: 10px !important;
   line-height: 1.5 !important;
@@ -333,7 +350,7 @@ body.is-picking .leaflet-container { cursor: crosshair; }
   transition: background 0.15s ease, color 0.15s ease;
 }
 
-.empty-badge__btn:hover { background: #fff; color: var(--ink); }
+.empty-badge__btn:hover { background: var(--paper-raise); color: var(--ink); }
 
 /* ============================================================
    遮罩 + 面板
@@ -390,7 +407,7 @@ body.is-picking .leaflet-container { cursor: crosshair; }
   cursor: pointer;
 }
 
-.panel__close:hover { background: #fff; color: var(--ink); }
+.panel__close:hover { background: var(--paper-raise); color: var(--ink); }
 
 .view__title {
   margin: 0 0 4px;
@@ -820,7 +837,7 @@ body.is-revealing .empty-badge { animation: fade-down 700ms 560ms both; }
   transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
 }
 
-.tagchip:hover { background: #fff; color: var(--ink); }
+.tagchip:hover { background: var(--paper-raise); color: var(--ink); }
 .tagchip.is-active { background: var(--accent); border-color: var(--accent); color: #fff; }
 
 .browse__count {
@@ -963,6 +980,132 @@ body.is-revealing .empty-badge { animation: fade-down 700ms 560ms both; }
   .empty-badge { left: 12px; bottom: calc(74px + env(safe-area-inset-bottom, 0px)); }
 }
 
+/* ============================================================
+   开屏短句（英文原文，不做翻译）
+   ============================================================ */
+.intro__quote {
+  margin: 18px 0 0;
+  font-family: Georgia, "Times New Roman", "Songti SC", serif;
+  font-style: italic;
+  font-size: clamp(15px, 1.55vw, 18px);
+  letter-spacing: 0.01em;
+  color: var(--ink-soft);
+}
+
+.intro__quote-by {
+  margin: 9px 0 0;
+  font-size: 10.5px;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--ink-faint);
+}
+
+/* ============================================================
+   底图切换（矢量 / 影像 / 地形）
+   ============================================================ */
+.base-switch {
+  position: fixed;
+  top: calc(var(--bar-h) + env(safe-area-inset-top, 0px) + 12px);
+  right: 12px;
+  z-index: 1050;
+  display: flex;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 999px;
+  background: var(--paper-glass);
+  border: 1px solid var(--line-strong);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+  box-shadow: 0 2px 12px rgba(28, 28, 22, 0.07);
+}
+
+.base-switch__btn {
+  display: inline-flex;
+  align-items: center;
+  border: 0;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--ink-soft);
+  font-size: 11.5px;
+  line-height: 1.6;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.base-switch__btn .en {
+  margin-left: 0.35em;
+  font-size: 0.85em;
+  opacity: 0.55;
+}
+
+.base-switch__btn:hover { background: rgba(255, 255, 255, 0.6); color: var(--ink); }
+
+.base-switch__btn.is-active {
+  background: var(--ink);
+  color: var(--paper-raise);
+}
+
+.base-switch__btn.is-active .en { opacity: 0.62; }
+
+/* ============================================================
+   预设标签选择
+   ============================================================ */
+.tag-picker {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 6px;
+}
+
+.tagpick {
+  border: 1px solid var(--line-strong);
+  background: rgba(255, 255, 255, 0.55);
+  color: var(--ink-soft);
+  border-radius: 999px;
+  padding: 4px 11px;
+  font-size: 11.5px;
+  line-height: 1.6;
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.tagpick .en {
+  margin-left: 0.35em;
+  font-size: 0.88em;
+  opacity: 0.6;
+}
+
+.tagpick:hover { background: var(--paper-raise); color: var(--ink); }
+
+.tagpick.is-active {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+}
+
+.tagpick.is-active .en { color: #fff; opacity: 0.82; }
+
+.tagpick:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.field__hint {
+  margin: 7px 0 0;
+  font-size: 11px;
+  color: var(--ink-faint);
+}
+
+@media (max-width: 640px) {
+  .base-switch {
+    top: calc(var(--bar-h) + env(safe-area-inset-top, 0px) + 8px);
+    right: 8px;
+  }
+  .base-switch__btn { padding: 3px 8px; font-size: 11px; }
+  .base-switch__btn .en { display: none; }
+}
 /* 尊重系统「减少动态效果」 */
 @media (prefers-reduced-motion: reduce) {
   *,

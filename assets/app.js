@@ -18,7 +18,8 @@
     pickPoint: null,
     panelView: null,
     browseQuery: "",
-    browseTag: ""
+    browseTag: "",
+    pickedTags: []
   };
 
   var DRAFT_KEY = "tn.draft";
@@ -278,6 +279,50 @@
     updateEmptyBadge();
   }
 
+  /* ---------------- 底图切换 ---------------- */
+
+  function renderBaseSwitch() {
+    var box = document.getElementById("base-switch");
+    if (!box) return;
+    var fallback = mapApi.isFallback();
+    var current = mapApi.getBaseType ? mapApi.getBaseType() : "vector";
+    box.hidden = !!fallback || !!state.panelView;
+    Array.prototype.forEach.call(box.querySelectorAll("[data-base]"), function (btn) {
+      btn.classList.toggle("is-active", btn.getAttribute("data-base") === current);
+    });
+  }
+
+  /* ---------------- 预设标签 ---------------- */
+
+  function renderTagPicker() {
+    var box = document.getElementById("tag-picker");
+    if (!box) return;
+    box.innerHTML = "";
+    var tags = cfg.TAGS || [];
+    var atMax = state.pickedTags.length >= 3;
+
+    tags.forEach(function (pair) {
+      var zh = pair[0];
+      var en = pair[1] || "";
+      var active = state.pickedTags.indexOf(zh) >= 0;
+      var btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "tagpick" + (active ? " is-active" : "");
+      btn.disabled = atMax && !active;
+      btn.innerHTML = "<span>" + zh + '</span><span class="en">' + en + "</span>";
+      btn.addEventListener("click", function () {
+        var i = state.pickedTags.indexOf(zh);
+        if (i >= 0) {
+          state.pickedTags.splice(i, 1);
+        } else {
+          if (state.pickedTags.length >= 3) return;
+          state.pickedTags.push(zh);
+        }
+        renderTagPicker();
+      });
+      box.appendChild(btn);
+    });
+  }
   /* ---------------- 面板 ---------------- */
 
   function openPanel() {
@@ -292,6 +337,7 @@
     var focusTarget = panel.querySelector("button, a, input, textarea");
     if (focusTarget) focusTarget.focus({ preventScroll: true });
     updateEmptyBadge();
+    renderBaseSwitch();
   }
 
   function closePanel() {
@@ -308,6 +354,7 @@
     state.panelView = null;
     mapApi.clearTempPin();
     updateEmptyBadge();
+    renderBaseSwitch();
   }
 
   /* ---------------- 投稿 ---------------- */
@@ -354,6 +401,7 @@
     $("#submit-stage").hidden = false;
     $("#submit-result").hidden = true;
     $("#btn-generate").disabled = lat == null;
+    renderTagPicker();
     restoreDraft();
     openPanel();
   }
@@ -381,7 +429,7 @@
       contact: ($("#f-contact").value || "").trim(),
       lat: parseFloat($("#f-lat").value),
       lng: parseFloat($("#f-lng").value),
-      tags: []
+      tags: state.pickedTags.slice()
     };
   }
 
@@ -610,6 +658,14 @@
     });
 
     $("#btn-pick-cancel").addEventListener("click", exitPickMode);
+
+    Array.prototype.forEach.call(document.querySelectorAll("#base-switch [data-base]"), function (btn) {
+      btn.addEventListener("click", function () {
+        mapApi.setBaseType(btn.getAttribute("data-base"));
+        renderBaseSwitch();
+      });
+    });
+
     $("#panel-close").addEventListener("click", closePanel);
     $("#scrim").addEventListener("click", closePanel);
 
@@ -681,6 +737,8 @@
         closePanel();
       });
     }
+    m.on("tn:basechange", renderBaseSwitch);
+    renderBaseSwitch();
     runIntro();
   }
 

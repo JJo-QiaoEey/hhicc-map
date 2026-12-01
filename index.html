@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
@@ -23,7 +23,8 @@
 <div class="intro" id="intro" aria-hidden="true">
   <div class="intro__inner">
     <div class="intro__brand"><span class="brand-mark">HhiCc</span><span class="brand-cn">地图</span></div>
-    <div class="intro__tagline" data-i18n="intro.tagline">小众旅行坐标</div>
+    <blockquote class="intro__quote">Not all those who wander are lost.</blockquote>
+    <p class="intro__quote-by">J. R. R. Tolkien</p>
     <div class="intro__line"></div>
   </div>
 </div>
@@ -38,6 +39,13 @@
 
 <main class="stage">
   <div id="map" role="application" data-i18n-aria="map.aria"></div>
+
+  <!-- 底图切换：矢量 / 影像 / 地形 -->
+  <div class="base-switch" id="base-switch" role="group" data-i18n-aria="map.base.aria">
+    <button type="button" class="base-switch__btn" data-base="vector" data-i18n="map.base.vector">矢量</button>
+    <button type="button" class="base-switch__btn" data-base="imagery" data-i18n="map.base.imagery">影像</button>
+    <button type="button" class="base-switch__btn" data-base="terrain" data-i18n="map.base.terrain">地形</button>
+  </div>
 
   <div class="hint-bar" id="hint-bar" hidden>
     <span class="hint-bar__text" data-i18n="hint.pick"></span>
@@ -134,6 +142,12 @@
           <span class="field__label" data-i18n="submit.contact">联系方式</span>
           <input id="f-contact" type="text" maxlength="80" autocomplete="off" data-i18n-ph="submit.contactPh">
         </label>
+      </div>
+
+      <div class="field">
+        <span class="field__label" data-i18n="submit.tags">标签</span>
+        <div class="tag-picker" id="tag-picker"></div>
+        <p class="field__hint" data-i18n="submit.tagsHint"></p>
       </div>
 
       <details class="field field--en">

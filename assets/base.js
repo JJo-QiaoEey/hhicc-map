@@ -1,8 +1,8 @@
 /* ============================================================
    HhiCc地图 · 底图瓦片
    ------------------------------------------------------------
-   天地图（含安全密钥 sk）与公开占位底图（高德）的图层工厂，
-   地图页与入库工作台共用。
+   天地图三种底图（矢量 / 影像 / 地形，含安全密钥 sk）
+   与公开占位底图（高德）的图层工厂，地图页与入库工作台共用。
    ============================================================ */
 
 window.TN = window.TN || {};
@@ -22,6 +22,13 @@ window.TN.base = (function () {
     return s !== "" && s !== "在此填入";
   }
 
+  function baseConfig(type) {
+    var all = (cfg.BASES) || {};
+    return all[type] || all.vector || {
+      base: "vec", labelLayer: "cva", opacity: cfg.TILE_OPACITY, labelOpacity: cfg.LABEL_OPACITY
+    };
+  }
+
   // 天地图 WMTS：开启「安全密钥」的应用必须带 &sk=，否则 403（安全核验失败）
   function tiandituUrl(layerName) {
     var q = "?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&LAYER=" + layerName +
@@ -30,16 +37,6 @@ window.TN.base = (function () {
       "&tk=" + encodeURIComponent(cfg.TIANDITU_KEY);
     if (hasSk()) q += "&sk=" + encodeURIComponent(cfg.TIANDITU_SK);
     return "https://t{s}.tianditu.gov.cn/" + layerName + "_w/wmts" + q;
-  }
-
-  function options(withAttribution) {
-    return {
-      subdomains: ["1", "2", "3", "4"],
-      maxZoom: 18,
-      keepBuffer: (cfg.PERF && cfg.PERF.keepBuffer) || 6,
-      updateWhenZooming: false,
-      attribution: withAttribution ? "底图占位 &copy; 高德地图" : ""
-    };
   }
 
   function tiandituLayer(layerName, opacity, extra) {
@@ -56,8 +53,14 @@ window.TN.base = (function () {
   }
 
   function placeholderLayer(opacity, extra) {
-    var opts = options(true);
-    opts.opacity = opacity;
+    var opts = {
+      subdomains: ["1", "2", "3", "4"],
+      opacity: opacity,
+      maxZoom: 18,
+      keepBuffer: (cfg.PERF && cfg.PERF.keepBuffer) || 6,
+      updateWhenZooming: false,
+      attribution: "底图占位 &copy; 高德地图"
+    };
     if (extra) for (var k in extra) opts[k] = extra[k];
     return L.tileLayer(
       "https://webrd0{s}.is.autonavi.com/appmaptile" +
@@ -66,9 +69,20 @@ window.TN.base = (function () {
     );
   }
 
-  // 给任意地图挂底图，带"3 张失败即回退"的快速失败逻辑
+  // 按底图类型返回 [底图层, 注记层]；fallback 时只有一张占位底图
+  function layersFor(type, fallback) {
+    if (fallback) return [placeholderLayer(cfg.TILE_OPACITY)];
+    var c = baseConfig(type);
+    return [
+      tiandituLayer(c.base, c.opacity),
+      tiandituLayer(c.labelLayer, c.labelOpacity)
+    ];
+  }
+
+  // 给任意地图挂底图（默认矢量），带"3 张失败即回退"的快速失败逻辑。
+  // 入库工作台用这个；主站走 map.js 自己的底图类型切换。
   function attach(map, opacity, labelOpacity, onFallback) {
-    var state = { layers: [], fallback: false, errors: 0 };
+    var state = { layers: [], fallback: false, errors: 0, type: "vector" };
 
     function clear() {
       state.layers.forEach(function (l) { map.removeLayer(l); });
@@ -82,32 +96,37 @@ window.TN.base = (function () {
       if (onFallback) onFallback({ fallback: true });
     }
 
-    function guard(layer) {
-      layer.on("tileerror", function () {
-        if (state.fallback) return;
-        if (++state.errors >= 3) addFallback();
+    function add(type) {
+      state.type = type || state.type;
+      clear();
+      var pair = layersFor(state.type, false);
+      pair.forEach(function (layer) {
+        layer.on("tileerror", function () {
+          if (state.fallback) return;
+          if (++state.errors >= 3) addFallback();
+        });
+        state.layers.push(layer.addTo(map));
       });
     }
 
-    if (!hasKey()) {
-      addFallback();
-      return state;
-    }
+    if (!hasKey()) addFallback();
+    else add("vector");
 
-    clear();
-    var vec = tiandituLayer("vec", opacity);
-    var cva = tiandituLayer("cva", labelOpacity);
-    guard(vec); guard(cva);
-    state.layers.push(vec.addTo(map), cva.addTo(map));
-    return state;
+    return {
+      state: state,
+      setType: add,
+      isFallback: function () { return state.fallback; }
+    };
   }
 
   return {
     hasKey: hasKey,
     hasSk: hasSk,
+    baseConfig: baseConfig,
     tiandituUrl: tiandituUrl,
     tiandituLayer: tiandituLayer,
     placeholderLayer: placeholderLayer,
+    layersFor: layersFor,
     attach: attach
   };
 })();

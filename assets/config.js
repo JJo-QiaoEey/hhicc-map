@@ -22,6 +22,45 @@ window.TN.config = {
   // 地名注记层透明度（比底图实一点，省名/城市名才看得清）
   LABEL_OPACITY: 0.72,
 
+  /* ---------- 三种底图（天地图） ----------
+     矢量：官方矢量图，淡淡一层，最"纸感"
+     影像：卫星影像，颜色和对比都保留得多一些，否则看不出是卫星图
+     地形：地形晕渲，比矢量多一点质感 */
+  BASES: {
+    vector: {
+      label: "map.base.vector",
+      base: "vec", labelLayer: "cva",
+      opacity: 0.42, labelOpacity: 0.72
+    },
+    imagery: {
+      label: "map.base.imagery",
+      base: "img", labelLayer: "cva",
+      opacity: 0.88, labelOpacity: 0.92
+    },
+    terrain: {
+      label: "map.base.terrain",
+      base: "ter", labelLayer: "cta",
+      opacity: 0.55, labelOpacity: 0.78
+    }
+  },
+  DEFAULT_BASE: "vector",
+
+  /* ---------- 预设标签（投稿只能从这里选，避免条目多了标签碎片化） ---------- */
+  TAGS: [
+    ["徒步", "Hiking"],
+    ["自驾", "Road trip"],
+    ["海岛", "Island"],
+    ["古镇", "Old town"],
+    ["露营", "Camping"],
+    ["观星", "Stargazing"],
+    ["日出", "Sunrise"],
+    ["摄影", "Photography"],
+    ["温泉", "Hot spring"],
+    ["博物馆", "Museum"],
+    ["咖啡馆", "Café"],
+    ["小众", "Hidden gem"]
+  ],
+
   // 初始视野：中国大陆及海南（西南角 / 东北角）
   INITIAL_BOUNDS: [[17.8, 73.4], [53.7, 135.2]],
 

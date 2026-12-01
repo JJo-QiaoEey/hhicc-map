@@ -21,6 +21,8 @@ window.TN.mapApi = (function () {
   var baseLayers = [];
   var usingFallback = false;
   var tileErrors = 0;
+  var BASE_TYPE_KEY = "tn.baseType";
+  var baseType = (cfg.DEFAULT_BASE || "vector");
 
   var provinceLayer = null;
   var placesLayer = null;
@@ -64,13 +66,29 @@ window.TN.mapApi = (function () {
 
   function addBaseLayers() {
     clearBaseLayers();
-    if (usingFallback) {
-      baseLayers.push(base.placeholderLayer(cfg.TILE_OPACITY).addTo(map));
-      return;
-    }
-    var vec = base.tiandituLayer("vec", cfg.TILE_OPACITY);
-    var cva = base.tiandituLayer("cva", cfg.LABEL_OPACITY);
-    baseLayers.push(vec.addTo(map), cva.addTo(map));
+    var layers = base.layersFor(baseType, usingFallback);
+    layers.forEach(function (layer) {
+      layer.on("tileerror", onTileError);
+      baseLayers.push(layer.addTo(map));
+    });
+    document.body.setAttribute("data-base", usingFallback ? "fallback" : baseType);
+  }
+
+  function loadStoredBaseType() {
+    try {
+      var v = localStorage.getItem(BASE_TYPE_KEY);
+      if (v && (cfg.BASES || {})[v]) return v;
+    } catch (e) {}
+    return cfg.DEFAULT_BASE || "vector";
+  }
+
+  function setBaseType(type) {
+    if (!(cfg.BASES || {})[type] || type === baseType) return;
+    baseType = type;
+    try { localStorage.setItem(BASE_TYPE_KEY, type); } catch (e) {}
+    tileErrors = 0;
+    addBaseLayers();
+    if (map) map.fire("tn:basechange", { baseType: baseType, fallback: usingFallback });
   }
 
   function rememberBase(value) {
@@ -386,11 +404,8 @@ window.TN.mapApi = (function () {
       console.info("[HhiCc地图] 30 分钟内天地图曾不可用，本次直接用占位底图。加 ?base=tdt 可强制重试。");
     }
 
+    baseType = loadStoredBaseType();
     addBaseLayers();
-
-    baseLayers.forEach(function (layer) {
-      layer.on("tileerror", onTileError);
-    });
 
     addProvinceLabels();
     placesLayer = L.layerGroup().addTo(map);
@@ -436,6 +451,8 @@ window.TN.mapApi = (function () {
     init: init,
     getMap: function () { return map; },
     isFallback: function () { return usingFallback; },
+    getBaseType: function () { return baseType; },
+    setBaseType: setBaseType,
     setPlaces: setPlaces,
     getPlaces: function () { return places; },
     onPlaceClick: function (fn) { placeClickHandler = fn; },
