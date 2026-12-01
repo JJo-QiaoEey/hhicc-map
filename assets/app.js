@@ -20,7 +20,8 @@
     browseQuery: "",
     browseTag: "",
     pickedTags: [],
-    publishMode: "self"
+    publishMode: "self",
+    baseBusy: false
   };
 
   var DRAFT_KEY = "tn.draft";
@@ -323,7 +324,14 @@
     box.hidden = !!state.panelView;
     box.classList.toggle("is-fallback", !!fallback);
     var notice = document.getElementById("base-notice");
-    if (notice) notice.hidden = !fallback || !!state.panelView;
+    if (notice) {
+      notice.hidden = !!state.panelView || (!fallback && !state.baseBusy && !state.upscaled);
+      if (!notice.hidden) {
+        if (fallback) notice.textContent = pair("map.base.limited")[0];
+        else if (state.baseBusy) notice.textContent = pair("map.base.busy")[0];
+        else notice.textContent = pair("map.base.upscaled")[0].replace("{n}", state.upscaledZ || "");
+      }
+    }
     Array.prototype.forEach.call(box.querySelectorAll("[data-base]"), function (btn) {
       btn.classList.toggle("is-active", btn.getAttribute("data-base") === current);
     });
@@ -842,7 +850,18 @@
         closePanel();
       });
     }
-    m.on("tn:basechange", renderBaseSwitch);
+    m.on("tn:basechange", function (ev) {
+      state.baseBusy = !!(ev && ev.busy);
+      renderBaseSwitch();
+    });
+
+    // 超过底图的原生最大级别时，明确告诉用户"已放大显示"
+    m.on("zoomend", function () {
+      var native = mapApi.nativeMaxZoom ? mapApi.nativeMaxZoom() : 18;
+      state.upscaled = m.getZoom() > native + 0.5;
+      state.upscaledZ = native;
+      renderBaseSwitch();
+    });
     renderBaseSwitch();
     runIntro();
   }

@@ -3,6 +3,11 @@
    ------------------------------------------------------------
    天地图三种底图（矢量 / 影像 / 地形，含安全密钥 sk）
    与公开占位底图（高德）的图层工厂，地图页与入库工作台共用。
+
+   两个关键点：
+   1. 每层都带 maxNativeZoom —— 超出天地图数据范围时由 Leaflet
+      拉伸上一级瓦片，而不是去请求"空瓦片"（地形 z15+ 会返空图）。
+   2. 请求量要克制 —— 天地图对密集请求会返回 429 限流。
    ============================================================ */
 
 window.TN = window.TN || {};
@@ -11,6 +16,9 @@ window.TN.base = (function () {
   "use strict";
 
   var cfg = window.TN.config;
+
+  // 1x1 透明像素：真缺瓦片时留背景，避免破图图标（会自动触发失败计数）
+  var TRANSPARENT_TILE = "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7";
 
   function hasKey() {
     var k = String(cfg.TIANDITU_KEY || "").trim();
@@ -23,10 +31,8 @@ window.TN.base = (function () {
   }
 
   function baseConfig(type) {
-    var all = (cfg.BASES) || {};
-    return all[type] || all.vector || {
-      base: "vec", labelLayer: "cva", opacity: cfg.TILE_OPACITY, labelOpacity: cfg.LABEL_OPACITY
-    };
+    var all = cfg.BASES || {};
+    return all[type] || all.vector || { layers: [] };
   }
 
   // 天地图 WMTS：开启「安全密钥」的应用必须带 &sk=，否则 403（安全核验失败）
@@ -39,13 +45,17 @@ window.TN.base = (function () {
     return "https://t{s}.tianditu.gov.cn/" + layerName + "_w/wmts" + q;
   }
 
-  function tiandituLayer(layerName, opacity, extra) {
+  function tiandituLayer(layerName, opacity, maxNativeZoom, extra) {
     var opts = {
-      subdomains: ["0", "1", "2", "3", "4", "5", "6", "7"],
+      // 只用 4 个子域：并发上限从 48 降到 24，明显降低触发限流的概率
+      subdomains: ["0", "1", "2", "3"],
       opacity: opacity,
       maxZoom: 18,
-      keepBuffer: (cfg.PERF && cfg.PERF.keepBuffer) || 6,
+      maxNativeZoom: maxNativeZoom || 18,
+      keepBuffer: (cfg.PERF && cfg.PERF.keepBuffer) || 3,
       updateWhenZooming: false,
+      updateWhenIdle: true,
+      errorTileUrl: TRANSPARENT_TILE,
       attribution: '&copy; <a href="https://www.tianditu.gov.cn/" target="_blank" rel="noopener">天地图</a>'
     };
     if (extra) for (var k in extra) opts[k] = extra[k];
@@ -57,35 +67,26 @@ window.TN.base = (function () {
       subdomains: ["1", "2", "3", "4"],
       opacity: opacity,
       maxZoom: 18,
-      keepBuffer: (cfg.PERF && cfg.PERF.keepBuffer) || 6,
+      keepBuffer: 3,
       updateWhenZooming: false,
+      updateWhenIdle: true,
       attribution: "底图占位 &copy; 高德地图"
     };
     if (extra) for (var k in extra) opts[k] = extra[k];
     return L.tileLayer(
-      "https://webrd0{s}.is.autonavi.com/appmaptile" +
-        "?lang=zh_cn&size=1&scale=1&style=8&x={x}&y={y}&z={z}",
+      "https://webrd0{s}.is.autonavi.com/appmaptile?lang=zh_cn&size=1&scale=1&style=8&x={x}&y={y}&z={z}",
       opts
     );
   }
 
-  // 按底图类型返回 [底图层, 注记层]；fallback 时只有一张占位底图
+  // 按底图类型返回图层数组；fallback 时只有一张占位底图
   function layersFor(type, fallback) {
     if (fallback) return [placeholderLayer(cfg.TILE_OPACITY)];
     var c = baseConfig(type);
-    // 影像/地形瓦片更重：少留几圈、等缩放停下来再批量取，避免"边缩放边抢带宽"导致超时
-    var heavy = (type === "imagery" || type === "terrain");
-    var extra = heavy
-      ? { keepBuffer: 3, updateWhenIdle: true, errorTileUrl: TRANSPARENT_TILE }
-      : { errorTileUrl: TRANSPARENT_TILE };
-    return [
-      tiandituLayer(c.base, c.opacity, extra),
-      tiandituLayer(c.labelLayer, c.labelOpacity, extra)
-    ];
+    return (c.layers || []).map(function (spec) {
+      return tiandituLayer(spec.name, spec.opacity, spec.maxNativeZoom);
+    });
   }
-
-  // 1x1 透明像素：某块瓦片确实缺失时就留背景色，而不是破图图标
-  var TRANSPARENT_TILE = "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7";
 
   // 给任意地图挂底图（默认矢量），带"3 张失败即回退"的快速失败逻辑。
   // 入库工作台用这个；主站走 map.js 自己的底图类型切换。
@@ -107,11 +108,12 @@ window.TN.base = (function () {
     function add(type) {
       state.type = type || state.type;
       clear();
-      var pair = layersFor(state.type, false);
-      pair.forEach(function (layer) {
+      state.errors = 0;
+      var list = layersFor(state.type, false);
+      list.forEach(function (layer) {
         layer.on("tileerror", function () {
           if (state.fallback) return;
-          if (++state.errors >= 3) addFallback();
+          if (++state.errors >= 6) addFallback();
         });
         state.layers.push(layer.addTo(map));
       });

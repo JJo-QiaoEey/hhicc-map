@@ -139,10 +139,41 @@ window.TN.mapApi = (function () {
 
   function onTileLoad() {
     tileLoads++;
+
   }
 
-  // 只有"短时间内大量瓦片同时失败"才认定底图挂了。
-  // 零星失败（某级瞬时超时、某块区域没瓦片）只是该处留背景，不该把整张底图换掉。
+  // 底图服务是否真的挂了（限流 429 / 断网）？连续失败后探一张已知瓦片即可判定。
+  // 探测成功 = 偶发抖动，继续正常加载；探测失败 = 整张底图不可用，立刻切备用底图。
+  var probing = false;
+
+  function probeForFallback() {
+    if (probing || usingFallback) return;
+    probing = true;
+    var url = base.tiandituUrl("vec")
+      .replace("{s}", "0").replace("{z}", "4")
+      .replace("{x}", "13").replace("{y}", "6") + "&_probe=" + Date.now();
+    var img = new Image();
+    var settled = false;
+    function done(ok) {
+      if (settled) return;
+      settled = true;
+      probing = false;
+      if (ok) {
+        // 偶发失败：清计数，等瓦片自然补齐
+        tileErrors = 0;
+        tileLoads = 0;
+        errorWindow = [];
+      } else {
+        switchToFallback("probe failed (429/offline)");
+      }
+    }
+    img.onload = function () { done(true); };
+    img.onerror = function () { done(false); };
+    setTimeout(function () { done(false); }, 4000);
+    img.src = url;
+  }
+
+  // 成片失败（限流 429 / 断网 / 服务异常）→ 先探测再决定要不要切备用底图
   function onTileError() {
     if (usingFallback) return;
     var now = Date.now();
@@ -151,9 +182,7 @@ window.TN.mapApi = (function () {
     tileErrors++;
     var total = tileErrors + tileLoads;
     var ratio = total > 0 ? tileErrors / total : 0;
-    if (errorWindow.length >= 10 && ratio > 0.6) {
-      switchToFallback("burst " + errorWindow.length + " errors, ratio " + ratio.toFixed(2));
-    }
+    if (errorWindow.length >= 6 && ratio > 0.45) probeForFallback();
   }
 
   // 回退后每 20 秒探一次天地图，通了就自动切回来
@@ -509,7 +538,19 @@ window.TN.mapApi = (function () {
     getMap: function () { return map; },
     isFallback: function () { return usingFallback; },
     getBaseType: function () { return baseType; },
+    nativeMaxZoom: function () {
+      var c = base.baseConfig(usingFallback ? "vector" : baseType);
+      var max = 18;
+      (c.layers || []).forEach(function (l) { if (l.maxNativeZoom && l.maxNativeZoom < max) max = l.maxNativeZoom; });
+      return max;
+    },
     retryPrimary: function () { if (usingFallback) { setBaseType(baseType); } },
+    debugState: function () {
+      return {
+        fallback: usingFallback, errors: tileErrors, loads: tileLoads,
+        window: errorWindow.length, probing: probing, base: baseType
+      };
+    },
     setBaseType: setBaseType,
     setPlaces: setPlaces,
     getPlaces: function () { return places; },

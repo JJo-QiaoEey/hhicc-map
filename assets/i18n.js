@@ -24,6 +24,9 @@ window.TN.text = (function () {
     "map.base.terrain": ["地形", "Terrain"],
     "map.base.aria": ["切换底图", "Switch base map"],
     "map.base.notice": ["底图异常，点上排按钮可重试", "Base map issue — tap a button above to retry"],
+    "map.base.busy": ["底图请求过多，正在自动重试…", "Too many tile requests — retrying automatically…"],
+    "map.base.limited": ["底图服务限流中，已切备用底图（稍后自动恢复）", "Tile service rate-limited — using the backup map (auto-recovers)"],
+    "map.base.upscaled": ["该底图最高 {n} 级，已放大显示", "This base maxes out at z{n} — showing upscaled"],
 
     /* 通用动作 */
     "action.submit": ["投稿", "Submit"],

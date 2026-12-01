@@ -26,21 +26,30 @@ window.TN.config = {
      矢量：官方矢量图，淡淡一层，最"纸感"
      影像：卫星影像，颜色和对比都保留得多一些，否则看不出是卫星图
      地形：地形晕渲，比矢量多一点质感 */
+  // 每层都写清 maxNativeZoom：超出这个级别天地图会返回"空瓦片"。
+  //   vec/img/cva 有到 18 级的数据；ter 只到 14 级、cta 只到 13 级
+  //   （实测 z15+ 的 ter 返回固定 859B 的空瓦片，不设限就会整屏变白）
   BASES: {
     vector: {
       label: "map.base.vector",
-      base: "vec", labelLayer: "cva",
-      opacity: 0.52, labelOpacity: 0.8
+      layers: [
+        { name: "vec", opacity: 0.52, maxNativeZoom: 18 },
+        { name: "cva", opacity: 0.8, maxNativeZoom: 18 }
+      ]
     },
     imagery: {
       label: "map.base.imagery",
-      base: "img", labelLayer: "cva",
-      opacity: 0.88, labelOpacity: 0.92
+      layers: [
+        { name: "img", opacity: 0.88, maxNativeZoom: 18 },
+        { name: "cva", opacity: 0.92, maxNativeZoom: 18 }
+      ]
     },
     terrain: {
       label: "map.base.terrain",
-      base: "ter", labelLayer: "cta",
-      opacity: 0.55, labelOpacity: 0.78
+      layers: [
+        { name: "ter", opacity: 0.6, maxNativeZoom: 14 },
+        { name: "cta", opacity: 0.8, maxNativeZoom: 13 }
+      ]
     }
   },
   DEFAULT_BASE: "vector",
@@ -80,8 +89,8 @@ window.TN.config = {
 
   /* ---------- 性能 ---------- */
   PERF: {
-    keepBuffer: 6,             // 已加载的瓦片多留几圈，回看/来回拖不再请求
-    prefetch: true,            // 空闲时预取下一级缩放瓦片（让下一次缩放几乎瞬时）
+    keepBuffer: 3,             // 瓦片留几圈（越小请求越少，天地图有限流）
+    prefetch: false,           // 预取会让请求量翻倍，天地图限流时不划算（需要可改 true）
     prefetchMaxTiles: 12       // 单次最多预取多少张，避免浪费流量
   },
 
