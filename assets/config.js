@@ -12,6 +12,11 @@ window.TN.config = {
   // 留空或保持"在此填入"→ 直接使用公开浅色底图占位。
   TIANDITU_KEY: "25664a787e7f8a32691fd793c50191b8",
 
+  // 安全密钥（sk）：在控制台"应用设置"里开启「安全密钥」后才有。
+  // 开启后每个瓦片请求都必须带 &sk=...，否则会 403（安全核验失败）。
+  // 没开启就留空字符串，代码会自动不带 sk。
+  TIANDITU_SK: "c6c93bf4954bf284ba791e4f58c90d11",
+
   // 底图淡化程度 0.3 ~ 0.5（越小越素；0.42 比之前更清楚一点，看着不费眼）
   TILE_OPACITY: 0.42,
   // 地名注记层透明度（比底图实一点，省名/城市名才看得清）
@@ -26,12 +31,12 @@ window.TN.config = {
 
   /* ---------- 投稿通道 ----------
      纯静态站没有后端，投稿靠"访客生成内容 → 发给站长 → 站长审核后入库"。
-     填了哪一项，投稿面板就出现哪个按钮；全空则只保留「复制 / 下载 .json」。 */
+     目前只开一个通道：邮件。其余留空即不显示。 */
   SUBMIT: {
-    EMAIL: "",                 // 例如 "you@example.com"：出现"邮件发送"按钮
-    WECHAT: "",                // 例如 "your_wechat_id"：出现"微信投稿"提示
-    GITHUB_ISSUE_URL: "",      // 例如 "https://github.com/you/repo/issues/new"：出现 Issue 按钮
-    FORM_ENDPOINT: ""          // 例如 Formspree 端点：出现"直接提交"按钮（需自行配置）
+    EMAIL: "jjo_qiaoeeytan0603@foxmail.com",  // 唯一投稿通道：邮件
+    WECHAT: "",                 // 例如 "your_wechat_id"：出现"微信投稿"提示
+    GITHUB_ISSUE_URL: "",       // 例如 "https://github.com/you/repo/issues/new"：出现 Issue 按钮
+    FORM_ENDPOINT: ""           // 例如 Formspree 端点：出现"直接提交"按钮（需自行配置）
   },
 
   /* ---------- 性能 ---------- */

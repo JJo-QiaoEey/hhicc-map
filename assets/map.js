@@ -3,6 +3,7 @@
    ------------------------------------------------------------
    职责：底图（天地图 / 占位底图，含快速失败回退）、省名文字层、
         地点标记、选点模式、瓦片预取、视野控制。
+   坐标换算见 assets/geo.js，瓦片图层见 assets/base.js。
    ============================================================ */
 
 window.TN = window.TN || {};
@@ -11,6 +12,8 @@ window.TN.mapApi = (function () {
   "use strict";
 
   var cfg = window.TN.config;
+  var geo = window.TN.geo;
+  var base = window.TN.base;
   var BASE_MEMORY_KEY = "tn.base";
   var BASE_MEMORY_TTL = 30 * 60 * 1000; // 30 分钟内记住"天地图不可用"
 
@@ -18,8 +21,6 @@ window.TN.mapApi = (function () {
   var baseLayers = [];
   var usingFallback = false;
   var tileErrors = 0;
-  var tileLoads = 0;
-  var keyRejected = false;
 
   var provinceLayer = null;
   var placesLayer = null;
@@ -51,99 +52,10 @@ window.TN.mapApi = (function () {
   ];
   var PROVINCE_LABEL_MAX_ZOOM = 4.5;
 
-  /* ---------------- 坐标系换算（WGS-84 ↔ GCJ-02） ----------------
-     天地图是 WGS-84/CGCS2000，占位底图（高德）是 GCJ-02。
-     数据一律以 WGS-84 存储；占位底图生效时只在"显示"这一步做偏移换算。 */
-  var PI = Math.PI;
-  var AXIS = 6378245.0;
-  var EE = 0.00669342162296594323;
-
-  function outOfChina(lat, lng) {
-    return lng < 72.004 || lng > 137.8347 || lat < 0.8293 || lat > 55.8271;
-  }
-
-  function transformLat(x, y) {
-    var ret = -100.0 + 2.0 * x + 3.0 * y + 0.2 * y * y + 0.1 * x * y + 0.2 * Math.sqrt(Math.abs(x));
-    ret += (20.0 * Math.sin(6.0 * x * PI) + 20.0 * Math.sin(2.0 * x * PI)) * 2.0 / 3.0;
-    ret += (20.0 * Math.sin(y * PI) + 40.0 * Math.sin(y / 3.0 * PI)) * 2.0 / 3.0;
-    ret += (160.0 * Math.sin(y / 12.0 * PI) + 320 * Math.sin(y * PI / 30.0)) * 2.0 / 3.0;
-    return ret;
-  }
-
-  function transformLng(x, y) {
-    var ret = 300.0 + x + 2.0 * y + 0.1 * x * x + 0.1 * x * y + 0.1 * Math.sqrt(Math.abs(x));
-    ret += (20.0 * Math.sin(6.0 * x * PI) + 20.0 * Math.sin(2.0 * x * PI)) * 2.0 / 3.0;
-    ret += (20.0 * Math.sin(x * PI) + 40.0 * Math.sin(x / 3.0 * PI)) * 2.0 / 3.0;
-    ret += (150.0 * Math.sin(x / 12.0 * PI) + 300.0 * Math.sin(x / 30.0 * PI)) * 2.0 / 3.0;
-    return ret;
-  }
-
-  function wgs84ToGcj02(lat, lng) {
-    if (outOfChina(lat, lng)) return [lat, lng];
-    var dLat = transformLat(lng - 105.0, lat - 35.0);
-    var dLng = transformLng(lng - 105.0, lat - 35.0);
-    var radLat = lat / 180.0 * PI;
-    var magic = Math.sin(radLat);
-    magic = 1 - EE * magic * magic;
-    var sqrtMagic = Math.sqrt(magic);
-    dLat = (dLat * 180.0) / ((AXIS * (1 - EE)) / (magic * sqrtMagic) * PI);
-    dLng = (dLng * 180.0) / (AXIS / sqrtMagic * Math.cos(radLat) * PI);
-    return [lat + dLat, lng + dLng];
-  }
-
-  function gcj02ToWgs84(lat, lng) {
-    if (outOfChina(lat, lng)) return [lat, lng];
-    // 一次反向近似即可把误差压到米级
-    var g = wgs84ToGcj02(lat, lng);
-    return [lat * 2 - g[0], lng * 2 - g[1]];
-  }
-
-  function toDisplay(lat, lng) {
-    return usingFallback ? wgs84ToGcj02(lat, lng) : [lat, lng];
-  }
-
-  function fromDisplay(lat, lng) {
-    return usingFallback ? gcj02ToWgs84(lat, lng) : [lat, lng];
-  }
+  function toDisplay(lat, lng) { return geo.toDisplay(lat, lng, usingFallback); }
+  function fromDisplay(lat, lng) { return geo.fromDisplay(lat, lng, usingFallback); }
 
   /* ---------------- 底图 ---------------- */
-
-  function hasKey() {
-    var k = String(cfg.TIANDITU_KEY || "").trim();
-    return k !== "" && k !== "在此填入" && k !== "在此填入";
-  }
-
-  function tiandituLayer(layerName, opacity) {
-    return L.tileLayer(
-      "https://t{s}.tianditu.gov.cn/" + layerName + "_w/wmts" +
-        "?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&LAYER=" + layerName +
-        "&STYLE=default&TILEMATRIXSET=w&FORMAT=tiles" +
-        "&TILEMATRIX={z}&TILEROW={y}&TILECOL={x}&tk=" + encodeURIComponent(cfg.TIANDITU_KEY),
-      {
-        subdomains: ["0", "1", "2", "3", "4", "5", "6", "7"],
-        opacity: opacity,
-        maxZoom: 18,
-        keepBuffer: cfg.PERF.keepBuffer,
-        updateWhenZooming: false,   // 缩放中不请求中间层，只拉伸已有瓦片
-        attribution: '&copy; <a href="https://www.tianditu.gov.cn/" target="_blank" rel="noopener">天地图</a>'
-      }
-    );
-  }
-
-  function placeholderLayer(opacity) {
-    return L.tileLayer(
-      "https://webrd0{s}.is.autonavi.com/appmaptile" +
-        "?lang=zh_cn&size=1&scale=1&style=8&x={x}&y={y}&z={z}",
-      {
-        subdomains: ["1", "2", "3", "4"],
-        opacity: opacity,
-        maxZoom: 18,
-        keepBuffer: cfg.PERF.keepBuffer,
-        updateWhenZooming: false,
-        attribution: "底图占位 &copy; 高德地图"
-      }
-    );
-  }
 
   function clearBaseLayers() {
     baseLayers.forEach(function (layer) { map.removeLayer(layer); });
@@ -153,11 +65,12 @@ window.TN.mapApi = (function () {
   function addBaseLayers() {
     clearBaseLayers();
     if (usingFallback) {
-      baseLayers.push(placeholderLayer(cfg.TILE_OPACITY).addTo(map));
+      baseLayers.push(base.placeholderLayer(cfg.TILE_OPACITY).addTo(map));
       return;
     }
-    baseLayers.push(tiandituLayer("vec", cfg.TILE_OPACITY).addTo(map));
-    baseLayers.push(tiandituLayer("cva", cfg.LABEL_OPACITY).addTo(map));
+    var vec = base.tiandituLayer("vec", cfg.TILE_OPACITY);
+    var cva = base.tiandituLayer("cva", cfg.LABEL_OPACITY);
+    baseLayers.push(vec.addTo(map), cva.addTo(map));
   }
 
   function rememberBase(value) {
@@ -195,10 +108,7 @@ window.TN.mapApi = (function () {
     if (usingFallback) return;
     tileErrors++;
     // 前 3 张就失败说明不是偶发网络抖动，立刻回退，不让用户干等
-    if (tileErrors >= 3) {
-      keyRejected = true;
-      switchToFallback("tile-error x" + tileErrors);
-    }
+    if (tileErrors >= 3) switchToFallback("tile-error x" + tileErrors);
   }
 
   /* ---------------- 省名层 ---------------- */
@@ -450,7 +360,6 @@ window.TN.mapApi = (function () {
       zoomControl: false,
       worldCopyJump: true,
       attributionControl: true,
-      // 惯性拖动更跟手，但别滑太远
       inertiaDeceleration: 2600
     });
 
@@ -462,7 +371,7 @@ window.TN.mapApi = (function () {
       usingFallback = true;
     } else if (override === "tdt") {
       usingFallback = false;
-    } else if (!hasKey()) {
+    } else if (!base.hasKey()) {
       usingFallback = true;
     } else if (recalled === "amap") {
       usingFallback = true;
@@ -472,7 +381,6 @@ window.TN.mapApi = (function () {
     addBaseLayers();
 
     baseLayers.forEach(function (layer) {
-      layer.on("tileloadstart", function () { tileLoads++; });
       layer.on("tileerror", onTileError);
     });
 
@@ -488,8 +396,6 @@ window.TN.mapApi = (function () {
       layoutProvinceLabels();
       schedulePrefetch();
     });
-    map.on("mousedown", function () { map.getContainer().classList.add("is-dragging"); });
-    map.on("mouseup", function () { map.getContainer().classList.remove("is-dragging"); });
 
     fitChina();
     schedulePrefetch();
@@ -533,8 +439,8 @@ window.TN.mapApi = (function () {
     resetView: resetView,
     toDisplay: toDisplay,
     fromDisplay: fromDisplay,
-    toGcj: wgs84ToGcj02,
-    toWgs: gcj02ToWgs84,
+    toGcj: geo.wgs84ToGcj02,
+    toWgs: geo.gcj02ToWgs84,
     prefetchNow: prefetchNext
   };
 })();

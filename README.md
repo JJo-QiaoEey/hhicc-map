@@ -5,6 +5,7 @@
 无后端、无数据库、无登录、无评论 —— 数据就是一个 JSON 文件，托管在 GitHub Pages。
 
 - 线上：https://jjo-qiaoeey.github.io/traveler-notes-map/
+- 入库工作台：https://jjo-qiaoeey.github.io/traveler-notes-map/admin.html （不收录，仅自己用）
 - 仓库：https://github.com/JJo-QiaoEey/traveler-notes-map
 
 ## 现在有什么
@@ -16,44 +17,62 @@
 | 双语 | 中文 / English（右上角切换，记住选择） |
 | 地点标注 | 数据来自 `data/places.json`，地图上显示圆点，点击出详情面板 |
 | 详情面板 | 名称（中/英）、地区、坐标（点击复制）、标签、攻略正文、在高德地图中打开 |
-| 投稿 | 访客在地图上点位置 → 填名称与攻略 → 生成投稿内容（复制 / 下载 .json / 邮件 / Issue） |
-| 站长入库 | 审核投稿后手动写入 `data/places.json`，推送即上线 |
+| 投稿 | 访客点「投稿」→ 地图选点 → 填写 → 生成内容 → **邮件发送**（唯一通道） |
+| 入库工作台 | 站长自用：粘贴投稿 JSON → 校验/编辑/排序/取点 → 导出 `places.json` |
+| 一键入库 | `tools/publish-places.ps1`：校验 + 覆盖文件 + 提交 + 推送 |
 | 动效 | 首屏地图"展开"、标记浮现、面板滑入；尊重系统「减少动态效果」 |
 
 ## 文件结构
 
 ```
-index.html            页面结构
-assets/config.js      全部可调项（Key、透明度、投稿通道、性能与动效开关）
-assets/i18n.js        中/英文案与切换
-assets/map.js         底图、省名层、标记、选点、瓦片预取、坐标系换算
-assets/app.js         数据加载、详情面板、投稿流程、动效触发
-assets/style.css      版式与动效
-data/places.json      已审核地点（目前为空数组）
+index.html              站点页面
+admin.html              入库工作台（站长自用，noindex）
+assets/config.js        全部可调项（Key/sk、透明度、投稿通道、性能与动效开关）
+assets/geo.js           WGS-84 ↔ GCJ-02 坐标换算、距离计算
+assets/base.js          底图瓦片工厂（天地图 + 安全密钥、占位底图、快速失败回退）
+assets/i18n.js          中/英文案与切换
+assets/map.js           地图、省名层、标记、选点、瓦片预取
+assets/app.js           数据加载、详情面板、投稿流程、动效
+assets/admin.js         入库工作台逻辑
+assets/style.css        版式与动效
+data/places.json        已审核地点（目前为空数组）
+tools/publish-places.ps1 一键入库脚本
 ```
 
-## 投稿是怎么走通的（没有后端）
+## 完整链路
 
 ```
-访客：点「投稿」→ 点地图选点 → 填名称/攻略 → 生成投稿内容
-        ↓（复制文本 / 下载 .json / 邮件 / Issue / 表单端点）
-站长：核对内容 → 写进 data/places.json → commit & push
-        ↓（GitHub Pages 自动重建，约 1 分钟）
-访客：地图上出现新条目
+① 访客：点「投稿」→ 点地图选点 → 填名称/攻略 → 生成内容 → 点「邮件发送给站长」
+② 站长：收到邮件里的 JSON → 打开 admin.html → 点「导入投稿」粘贴 → 地图上核对位置
+③ 站长：核对/补标签/必要时用「在地图上取点」修正坐标 → 点「下载 places.json」
+④ 站长：运行 tools\publish-places.ps1（校验 + 覆盖 + 提交 + 推送）
+⑤ 约 1 分钟后 GitHub Pages 生效，地图上出现新条目
 ```
 
-投稿通道在 `assets/config.js` 的 `SUBMIT` 里填，填哪项就出现哪个按钮：
+`tools/publish-places.ps1` 会自动从「下载」目录找最新的 `places-*.json`；也可以指定：
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File tools\publish-places.ps1
+powershell -NoProfile -ExecutionPolicy Bypass -File tools\publish-places.ps1 -Source "C:\path\places-2026-12-01.json"
+powershell -NoProfile -ExecutionPolicy Bypass -File tools\publish-places.ps1 -NoPush   # 只提交不推送
+```
+
+## 投稿通道
+
+当前只开一个通道：**邮件**。在 `assets/config.js`：
 
 ```js
 SUBMIT: {
-  EMAIL: "",              // "you@example.com" → 出现「邮件发送」
-  WECHAT: "",             // "your_wechat_id" → 出现微信投稿提示
-  GITHUB_ISSUE_URL: "",   // "https://github.com/you/repo/issues/new" → 出现 Issue 按钮
-  FORM_ENDPOINT: ""       // Formspree 等表单端点 → 出现「直接提交」
+  EMAIL: "jjo_qiaoeeytan0603@foxmail.com",  // 唯一投稿通道
+  WECHAT: "",
+  GITHUB_ISSUE_URL: "",
+  FORM_ENDPOINT: ""
 }
 ```
 
-四项都空时，只保留「复制全部」和「下载 .json」——访客把内容发给站长即可，站点不会收集任何数据。
+- `EMAIL` 填了 → 投稿结果页出现「邮件发送给站长」（`mailto:` 自动带上主题和正文）+ 一个「或 复制内容 / 下载 .json」的备选行。
+- 这个邮箱会出现在页面源码与投稿按钮下方（公开可见）；换地址只改这一行。
+- 想换成微信 / GitHub Issue / Formspree，把对应字段填上即可，可同时开多个。
 
 ## 数据格式（data/places.json）
 
@@ -82,38 +101,41 @@ SUBMIT: {
 
 约定：
 
-- **坐标一律用 WGS-84**（GPS / 天地图坐标系）。底图回退到高德（GCJ-02）时，页面会自动换算显示，不改数据。
-- `lat` / `lng` 必填且为数字，否则该条会被忽略。
-- 投稿生成的 `.json` 里 `place` 对象就是这个结构，复制进 `places` 数组即可。
-- 一条都不要也可以，地图会显示「暂无条目 · 欢迎投稿第一条」。
+- **坐标一律 WGS-84**（GPS / 天地图坐标系）。底图回退到高德（GCJ-02）时页面与工作台都会自动换算，数据不用改。
+- `lat` / `lng` 必填数字；`name` 必填；其余可空。
+- `id` 一旦用过就不要再分配给别的点（工作台会按最大编号自动续号）。
+
+## 天地图 Key 与安全密钥
+
+`assets/config.js`：
+
+```js
+TIANDITU_KEY: "25664a...",                    // 密钥（tk）
+TIANDITU_SK:  "c6c93bf4..."                   // 安全密钥（sk），开了安全密钥才需要
+```
+
+- 应用开启了「安全密钥」后，**每个瓦片请求都必须带 `&sk=`**，否则返回
+  `{"code":301020,"msg":"安全核验异常"}`（403）。代码已自动拼接。
+- 域名白名单按 **Referer** 校验，实测：
+
+  | 请求来源 | 结果 |
+  |---|---|
+  | `jjo-qiaoeey.github.io`（线上） | 200 ✅ |
+  | 无 Referer（`file://` 直接打开） | 200 ✅ |
+  | `127.0.0.1` / `localhost`（本地服务预览） | 403 ❌ |
+
+  想在本地服务里也看到天地图，把 `127.0.0.1`、`localhost` 也加进白名单。
+- 拿不到瓦片时（403/断网），站点会在前 3 张失败后自动切到公开浅色底图，并记住 30 分钟；`?base=tdt` 强制重试天地图，`?base=amap` 强制用占位底图。
 
 ## 性能做了什么
 
-1. **瓦片预取**：地图静下来约 0.9 秒后，悄悄把下一级缩放的瓦片下好（高德/天地图瓦片都带 `Cache-Control`）。再放大时直接命中浏览器缓存。
-2. **快速失败回退**：底图前 3 张瓦片失败就立刻切到占位底图，并在 30 分钟内记住（`sessionStorage`），不让页面在坏掉的瓦片上干等。
-   - 手动重试天地图：在网址后加 `?base=tdt`；强制走占位底图：加 `?base=amap`。
-3. **减少无效请求**：`updateWhenZooming: false`（缩放中只拉伸已有瓦片，不请求中间层）、`keepBuffer: 6`（多留几圈瓦片，来回拖动不再请求）。
-4. **首屏预连接**：对 CDN 与瓦片服务器做 `preconnect` / `dns-prefetch`。
-5. **去掉了双重淡化**：之前图层 opacity 与 CSS opacity 叠加成 0.25，看上去"白茫茫像是没加载"；现在只保留一层，实际 0.42。
+1. **瓦片预取**：地图静下来约 0.9 秒后，悄悄把下一级缩放的瓦片下好（瓦片带 `Cache-Control`），下次放大直接命中浏览器缓存。
+2. **快速失败回退**：底图前 3 张瓦片失败即切占位底图，并 `sessionStorage` 记住 30 分钟，不让页面在坏瓦片上干等。
+3. `updateWhenZooming: false` + `keepBuffer: 6`：缩放中只拉伸已有瓦片；多留几圈瓦片，来回拖动不再请求。
+4. 首屏对 CDN 与瓦片服务器 `preconnect` / `dns-prefetch`。
+5. 只保留一层淡化（此前图层 opacity 与 CSS opacity 叠成 0.25，看着像没加载完）。
 
-实测（同一台机器，A/B 对比 Leaflet 配置）：一次缩放请求数已是最小（15 张/级），所以瓶颈不在请求数量，而在瓦片网络延迟与失败等待 —— 上面 1、2 两条针对的正是这个。
-
-## 天地图 Key 现状（重要）
-
-`assets/config.js` 里已填一枚 Key，但 **2026-12-01 09:20 起该 Key 返回 403**：
-
-```
-{"resolve":"安全核验sk码错误或丢失!","code":301020,"msg":"安全核验异常"}
-```
-
-排查方向（在天地图控制台确认）：
-
-1. 应用类型是否为「浏览器端」；
-2. 是否配置了「域名白名单」（需包含 `jjo-qiaoeey.github.io`）；
-3. 该 Key 是否被停用 / 当日配额用尽；
-4. 应用是否开启了「安全密钥」开关 —— 开启后需要在请求里附加 `sk` 参数（控制台里能看到具体规则）。
-
-排查期间站点不会白屏：会自动回退到公开浅色底图（高德）并记住状态。
+实测：一次缩放的瓦片请求数已是最小（15 张/级，三组 Leaflet 配置完全相同），所以优化打在"网络延迟 + 失败等待"上，而不是请求数量。
 
 ## 部署
 

@@ -343,42 +343,38 @@
   function buildChannelButtons(sub, text) {
     var box = $("#submit-channels");
     box.innerHTML = "";
+    var channels = cfg.SUBMIT || {};
+    var any = false;
 
-    function addButton(key, label, handler) {
+    function addButton(label, className, handler) {
       var btn = document.createElement("button");
       btn.type = "button";
-      btn.className = "btn btn--block";
+      btn.className = className;
       btn.textContent = label;
       btn.addEventListener("click", handler);
       box.appendChild(btn);
       return btn;
     }
 
-    var copyBtn = addButton("copy", i18n.t("submit.copy"), function () {
-      copyText(text).then(function () { flashButton(copyBtn, i18n.t("action.copied")); })
-        .catch(function () { $("#submit-channel-msg").hidden = false; $("#submit-channel-msg").textContent = i18n.t("err.clipboard"); });
-    });
-
-    addButton("download", i18n.t("submit.download"), function () {
-      downloadJson("traveler-notes-submission-" + sub.place.lat.toFixed(4) + "_" + sub.place.lng.toFixed(4) + ".json", sub);
-    });
-
-    var channels = cfg.SUBMIT || {};
-    var any = false;
-
+    // 主通道：邮件（当前只开这一个）
     if (channels.EMAIL) {
       any = true;
-      addButton("email", i18n.t("submit.email"), function () {
+      addButton(i18n.t("submit.email"), "btn btn--block", function () {
         var subject = "旅人笔记投稿：" + sub.place.name;
         location.href = "mailto:" + encodeURIComponent(channels.EMAIL) +
           "?subject=" + encodeURIComponent(subject) +
           "&body=" + encodeURIComponent(text);
       });
+
+      var mailHint = document.createElement("p");
+      mailHint.className = "channels__hint";
+      mailHint.textContent = channels.EMAIL;
+      box.appendChild(mailHint);
     }
 
     if (channels.GITHUB_ISSUE_URL) {
       any = true;
-      addButton("issue", i18n.t("submit.issue"), function () {
+      addButton(i18n.t("submit.issue"), "btn btn--block", function () {
         var url = channels.GITHUB_ISSUE_URL +
           (channels.GITHUB_ISSUE_URL.indexOf("?") >= 0 ? "&" : "?") +
           "title=" + encodeURIComponent("地点投稿：" + sub.place.name) +
@@ -396,7 +392,7 @@
 
     if (channels.FORM_ENDPOINT) {
       any = true;
-      addButton("form", i18n.t("action.submit"), function () {
+      addButton(i18n.t("submit.send"), "btn btn--block", function () {
         fetch(channels.FORM_ENDPOINT, {
           method: "POST",
           headers: { "Content-Type": "application/json", "Accept": "application/json" },
@@ -411,6 +407,39 @@
         });
       });
     }
+
+    // 备用：复制 / 下载（不经过任何服务器，邮件打不开时也能把内容带走）
+    var fallback = document.createElement("div");
+    fallback.className = "channels__fallback";
+    if (any) {
+      var or = document.createElement("span");
+      or.className = "channels__or";
+      or.textContent = i18n.t("submit.or");
+      fallback.appendChild(or);
+    }
+    box.appendChild(fallback);
+
+    var copyBtn = document.createElement("button");
+    copyBtn.type = "button";
+    copyBtn.className = "btn btn--ghost btn--sm";
+    copyBtn.textContent = i18n.t("submit.copy");
+    copyBtn.addEventListener("click", function () {
+      copyText(text).then(function () { flashButton(copyBtn, i18n.t("action.copied")); })
+        .catch(function () {
+          $("#submit-channel-msg").hidden = false;
+          $("#submit-channel-msg").textContent = i18n.t("err.clipboard");
+        });
+    });
+    fallback.appendChild(copyBtn);
+
+    var dlBtn = document.createElement("button");
+    dlBtn.type = "button";
+    dlBtn.className = "btn btn--ghost btn--sm";
+    dlBtn.textContent = i18n.t("submit.download");
+    dlBtn.addEventListener("click", function () {
+      downloadJson("traveler-notes-submission-" + sub.place.lat.toFixed(4) + "_" + sub.place.lng.toFixed(4) + ".json", sub);
+    });
+    fallback.appendChild(dlBtn);
 
     if (!any) {
       var msg2 = $("#submit-channel-msg");
