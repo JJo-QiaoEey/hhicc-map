@@ -15,7 +15,7 @@
 <!-- Leaflet（开源，CDN 引入）。主源 unpkg，失败时自动降级到 jsDelivr / cdnjs -->
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
       integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
-<link rel="stylesheet" href="assets/style.css?v=20261201h">
+<link rel="stylesheet" href="assets/style.css?v=20261201j">
 </head>
 <body class="is-intro">
 
@@ -47,6 +47,16 @@
 <main class="stage">
   <div id="map" role="application" data-i18n-aria="map.aria"></div>
 
+  <!-- 定位检索：地名 / 坐标 / 地图链接 -->
+  <div class="locate" id="locate">
+    <div class="locate__bar">
+      <input type="search" id="locate-input" autocomplete="off" spellcheck="false"
+             data-i18n-ph="locate.ph" data-i18n-aria="locate.aria">
+    </div>
+    <ul class="locate__results" id="locate-results" hidden></ul>
+    <p class="locate__status" id="locate-status" hidden></p>
+  </div>
+
   <!-- 底图切换：矢量 / 影像 / 地形 -->
   <div class="base-switch" id="base-switch" role="group" data-i18n-aria="map.base.aria">
     <button type="button" class="base-switch__btn" data-base="vector" data-i18n="map.base.vector">矢量</button>
@@ -60,6 +70,8 @@
     <span class="hint-bar__esc" data-i18n="hint.esc"></span>
     <button type="button" class="btn btn--ghost btn--sm" id="btn-pick-cancel" data-i18n="action.cancel">取消</button>
   </div>
+
+  <button type="button" class="locate-cta" id="locate-cta" hidden data-i18n="locate.cta">投稿这个位置</button>
 
   <div class="empty-badge" id="empty-badge" hidden>
     <button type="button" class="empty-badge__btn" id="btn-empty-submit" data-i18n="empty.badge">暂无条目</button>
@@ -258,12 +270,13 @@
     document.head.appendChild(first);
   })();
 </script>
-<script src="assets/config.js?v=20261201h"></script>
-<script src="assets/geo.js?v=20261201h"></script>
-<script src="assets/base.js?v=20261201h"></script>
-<script src="assets/i18n.js?v=20261201h"></script>
-<script src="assets/map.js?v=20261201h"></script>
-<script src="assets/app.js?v=20261201h"></script>
+<script src="assets/config.js?v=20261201j"></script>
+<script src="assets/geo.js?v=20261201j"></script>
+<script src="assets/base.js?v=20261201j"></script>
+<script src="assets/i18n.js?v=20261201j"></script>
+<script src="assets/map.js?v=20261201j"></script>
+<script src="assets/locate.js?v=20261201j"></script>
+<script src="assets/app.js?v=20261201j"></script>
 
 </body>
 </html>

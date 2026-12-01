@@ -313,6 +313,10 @@
 
   function renderBaseSwitch() {
     var box = document.getElementById("base-switch");
+    var locBox = document.getElementById("locate");
+    var ctaBtn = document.getElementById("locate-cta");
+    if (locBox) locBox.hidden = !!state.panelView;
+    if (state.panelView && ctaBtn) ctaBtn.hidden = true;
     if (!box) return;
     var fallback = mapApi.isFallback();
     var current = mapApi.getBaseType ? mapApi.getBaseType() : "vector";
@@ -399,6 +403,7 @@
     closePanel();
     state.pickedTags = [];
     state.publishMode = "self";
+    if (window.TN.locate) TN.locate.showCta(false);
     $("#hint-bar").hidden = false;
     mapApi.clearTempPin();
     mapApi.startPick();
@@ -846,6 +851,25 @@
     T.apply();
     bindUI();
     loadPlaces();
+
+    if (window.TN.locate) TN.locate.init();
+
+    // 检索选中一个点后：选点模式就直接开投稿表单，否则给一个「投稿这个位置」按钮
+    document.addEventListener("tn:locate-picked", function (e) {
+      var d = e.detail || {};
+      if (document.body.classList.contains("is-picking")) {
+        exitPickMode();
+        openSubmitPanel({ lat: d.lat, lng: d.lng });
+        return;
+      }
+      if (window.TN.locate) TN.locate.showCta(true);
+    });
+
+    document.addEventListener("tn:locate-submit", function (e) {
+      var d = e.detail || {};
+      closePanel();
+      openSubmitPanel({ lat: d.lat, lng: d.lng });
+    });
 
     document.addEventListener("leaflet:ready", onLeafletReady);
     if (window.L) onLeafletReady();

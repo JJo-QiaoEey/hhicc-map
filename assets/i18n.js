@@ -39,6 +39,16 @@ window.TN.text = (function () {
     "hint.esc": ["按 Esc 取消", "Esc to cancel"],
     "empty.badge": ["暂无条目 · 欢迎投稿第一条", "No entries yet · be the first"],
 
+    /* 定位检索 */
+    "locate.ph": ["搜索地点 / 坐标 / 地图链接", "Search a place, coordinates or a map link"],
+    "locate.aria": ["定位检索", "Locate"],
+    "locate.searching": ["搜索中…", "Searching…"],
+    "locate.coords": ["使用坐标", "Use coordinates"],
+    "locate.link": ["从链接解析", "From link"],
+    "locate.none": ["没找到，试试更完整的名称", "Nothing found — try a fuller name"],
+    "locate.error": ["检索服务暂时不可用，可直接输入「纬度, 经度」", "Search unavailable — type “lat, lng” instead"],
+    "locate.cta": ["投稿这个位置", "Submit this spot"],
+
     /* 详情 */
     "detail.region": ["地区", "Region"],
     "detail.coords": ["坐标", "Coordinates"],
